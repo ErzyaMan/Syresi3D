@@ -15,7 +15,7 @@ import {
 import { buildHouseParts } from './house.ts';
 import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
 import { houseStyle, roadSurfaceColor, roadWidth } from './style.ts';
-import { buildTracks, type TrackData, type TrackLine } from './tracks.ts';
+import { appendRibbon, buildTracks, type TrackData, type TrackLine } from './tracks.ts';
 import { buildTrees, type TreeData } from './trees.ts';
 import type { BuildingData, Point, VillageData } from './types.ts';
 
@@ -94,8 +94,7 @@ function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): 
   return group;
 }
 
-// One ribbon per road: vertices are offset from the centreline by half the
-// road width along the averaged normal of adjacent segments and draped on the terrain.
+// One ribbon per road, draped on the triangulated terrain surface.
 // Vertex colours carry the road surface (asphalt / gravel / grass / dirt).
 function buildRoads(
   data: VillageData,
@@ -117,47 +116,7 @@ function buildRoads(
     if (pts.length < 2) continue;
     const half = roadWidth(road.highway, widths?.[key]) / 2;
     rgb.set(roadSurfaceColor(road.highway, surfaces?.[key]));
-    const normals: Point[] = [];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const dx = pts[i + 1][0] - pts[i][0];
-      const dz = pts[i + 1][1] - pts[i][1];
-      const len = Math.hypot(dx, dz) || 1;
-      normals.push([-dz / len, dx / len]);
-    }
-    const offsets: Point[] = [];
-    for (let i = 0; i < pts.length; i++) {
-      const n0 = normals[Math.max(i - 1, 0)];
-      const n1 = normals[Math.min(i, normals.length - 1)];
-      let nx = n0[0] + n1[0];
-      let nz = n0[1] + n1[1];
-      const len = Math.hypot(nx, nz);
-      if (len < 1e-6) {
-        nx = n1[0];
-        nz = n1[1];
-      } else {
-        nx /= len;
-        nz /= len;
-      }
-      const scale = half / Math.max(nx * n1[0] + nz * n1[1], 0.35);
-      offsets.push([nx * scale, nz * scale]);
-    }
-    const at = (x: number, z: number): [number, number, number] => [
-      x,
-      terrain.heightAt(x, z) + ROAD_Y,
-      z,
-    ];
-    for (let i = 0; i < pts.length - 1; i++) {
-      const [x0, z0] = pts[i];
-      const [x1, z1] = pts[i + 1];
-      const [ox0, oz0] = offsets[i];
-      const [ox1, oz1] = offsets[i + 1];
-      const a = at(x0 + ox0, z0 + oz0);
-      const b = at(x0 - ox0, z0 - oz0);
-      const c = at(x1 + ox1, z1 + oz1);
-      const d = at(x1 - ox1, z1 - oz1);
-      positions.push(...a, ...b, ...c, ...b, ...d, ...c);
-      for (let k = 0; k < 6; k++) colors.push(rgb.r, rgb.g, rgb.b);
-    }
+    appendRibbon(positions, colors, pts, half, terrain, ROAD_Y, [rgb.r, rgb.g, rgb.b]);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

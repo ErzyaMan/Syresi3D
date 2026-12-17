@@ -34,7 +34,10 @@ export interface Terrain {
   heightAt(x: number, z: number): number;
 }
 
-function bilinear(
+// Interpolates on the same triangulated surface the ground mesh renders
+// (diagonal from bottom-left to top-right of each cell), so anything draped
+// with heightAt() sits on the visible terrain rather than cutting through it.
+function surfaceHeight(
   heights: number[],
   cols: number,
   rows: number,
@@ -47,13 +50,12 @@ function bilinear(
   const r0 = Math.min(Math.floor(r), rows - 2);
   const tc = c - c0;
   const tr = r - r0;
-  const h00 = heights[r0 * cols + c0];
-  const h01 = heights[r0 * cols + c0 + 1];
-  const h10 = heights[(r0 + 1) * cols + c0];
-  const h11 = heights[(r0 + 1) * cols + c0 + 1];
-  const top = h00 * (1 - tc) + h01 * tc;
-  const bottom = h10 * (1 - tc) + h11 * tc;
-  return (top * (1 - tr) + bottom * tr) / 10;
+  const ha = heights[r0 * cols + c0];
+  const hb = heights[r0 * cols + c0 + 1];
+  const hc = heights[(r0 + 1) * cols + c0];
+  const hd = heights[(r0 + 1) * cols + c0 + 1];
+  if (tc + tr <= 1) return (ha + (hb - ha) * tc + (hc - ha) * tr) / 10;
+  return (hd + (hc - hd) * (1 - tc) + (hb - hd) * (1 - tr)) / 10;
 }
 
 export function createTerrain(data: TerrainData): Terrain {
@@ -73,14 +75,14 @@ export function createTerrain(data: TerrainData): Terrain {
     const fc = (x - fineX0) / fineDx;
     const fr = (z - fineZ0) / fineDz;
     if (fc >= 0 && fc <= fine.cols - 1 && fr >= 0 && fr <= fine.rows - 1) {
-      return bilinear(fine.heights, fine.cols, fine.rows, fc, fr);
+      return surfaceHeight(fine.heights, fine.cols, fine.rows, fc, fr);
     }
     let cc = (x - coarse.x0) / coarse.step;
     let cr = (z - coarse.z0) / coarse.step;
     // Outside the coarse apron keep the edge elevation (the plane is fogged out there).
     cc = Math.min(Math.max(cc, 0), coarse.cols - 1);
     cr = Math.min(Math.max(cr, 0), coarse.rows - 1);
-    return bilinear(coarse.heights, coarse.cols, coarse.rows, cc, cr);
+    return surfaceHeight(coarse.heights, coarse.cols, coarse.rows, cc, cr);
   };
 
   return { data, fineBounds, heightAt };

@@ -168,6 +168,48 @@ describe('buildVillage with all satellite details', () => {
     expect(moved).toBe(true);
   });
 
+  it('drapes road and track ribbons on the rendered terrain surface', () => {
+    const clearances = (mesh: THREE.Mesh): { min: number; buried: number; total: number } => {
+      const pos = mesh.geometry.getAttribute('position');
+      let min = Infinity;
+      let buried = 0;
+      let total = 0;
+      const samples = [[1 / 3, 1 / 3], [0.5, 0.5], [0.5, 0], [0.25, 0.25], [0.25, 0.5]];
+      for (let i = 0; i < pos.count; i += 3) {
+        const xs = [pos.getX(i), pos.getX(i + 1), pos.getX(i + 2)];
+        const ys = [pos.getY(i), pos.getY(i + 1), pos.getY(i + 2)];
+        const zs = [pos.getZ(i), pos.getZ(i + 1), pos.getZ(i + 2)];
+        for (const [u, v] of samples) {
+          const w = 1 - u - v;
+          const x = xs[0] * w + xs[1] * u + xs[2] * v;
+          const y = ys[0] * w + ys[1] * u + ys[2] * v;
+          const z = zs[0] * w + zs[1] * u + zs[2] * v;
+          const d = y - terrain.heightAt(x, z);
+          total++;
+          if (d < 0) buried++;
+          if (d < min) min = d;
+        }
+      }
+      return { min, buried, total };
+    };
+    const roadsMesh = model.group.getObjectByName('roads') as THREE.Mesh;
+    const road = clearances(roadsMesh);
+    expect(road.min).toBeGreaterThan(-0.25);
+    expect(road.buried / road.total).toBeLessThan(0.001);
+    // Every ribbon vertex sits at its lift above the sampled terrain.
+    const pos = roadsMesh.geometry.getAttribute('position');
+    for (let i = 0; i < pos.count; i += 97) {
+      const c = pos.getY(i) - terrain.heightAt(pos.getX(i), pos.getZ(i));
+      expect(c).toBeCloseTo(0.25, 3);
+    }
+    const trackGroup = model.group.getObjectByName('tracks') as THREE.Group;
+    for (const mesh of trackGroup.children) {
+      const c = clearances(mesh as THREE.Mesh);
+      expect(c.min).toBeGreaterThan(-0.05);
+      expect(c.buried / c.total).toBeLessThan(0.001);
+    }
+  });
+
   it('drops hidden roads from the ribbon mesh', () => {
     const before = (model.group.getObjectByName('roads') as THREE.Mesh).geometry.getAttribute('position').count;
     const reduced = buildVillage(data, terrain, undefined, {

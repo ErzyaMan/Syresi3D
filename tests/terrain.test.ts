@@ -50,6 +50,16 @@ describe('terrain data', () => {
     const mid = terrain.heightAt(x + dx / 2, z);
     const expected = (fine.heights[r * fine.cols + c] + fine.heights[r * fine.cols + c + 1]) / 20;
     expect(mid).toBeCloseTo(expected, 6);
+    // Off-diagonal points must match the triangles the ground mesh renders
+    // (diagonal from bottom-left to top-right), not a bilinear patch.
+    const tc = 0.7;
+    const tr = 0.1;
+    const inside = terrain.heightAt(x + dx * tc, z + dz * tr);
+    const ha = fine.heights[r * fine.cols + c] / 10;
+    const hb = fine.heights[r * fine.cols + c + 1] / 10;
+    const hc = fine.heights[(r + 1) * fine.cols + c] / 10;
+    const tri = ha + (hb - ha) * tc + (hc - ha) * tr;
+    expect(inside).toBeCloseTo(tri, 6);
   });
 });
 
