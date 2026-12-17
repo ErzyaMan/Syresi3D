@@ -221,12 +221,21 @@ def measure_road(road: dict, village: dict, tile_dir: Path) -> tuple[float | Non
     return float(np.median(widths)), len(widths), widths
 
 
-# Paved route tagged surface=asphalt in OSM (Октябрьская улица): tertiary ways
-# 337559891, 337559896 (bridge), 397063198, 397063199. Everything else is
-# unpaved: the bright light-grey gravel approach and village street (tertiary
-# 163106425, unclassified 1472946584, residential ways), grass-grown lane
-# 1175000266, and dirt service roads and tracks.
-ASPHALT_ROADS = {"337559891", "337559896", "397063198", "397063199"}
+# Paved asphalt route: Октябрьская улица (tertiary ways 337559891,
+# 337559896 (bridge), 397063198, 397063199), its southern continuation
+# 163106425 + 1472946584 (the main road exits the village to the south-west)
+# and the paved service lane 1175000211 linking Октябрьская to the parallel
+# street. Everything else is unpaved: the residential streets, grass-grown
+# lane 1175000266, and dirt service roads and tracks.
+ASPHALT_ROADS = {
+    "337559891",
+    "337559896",
+    "397063198",
+    "397063199",
+    "163106425",
+    "1472946584",
+    "1175000211",
+}
 GRASS_ROADS = {"1175000266"}
 
 

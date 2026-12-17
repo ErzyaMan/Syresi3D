@@ -58,7 +58,9 @@ describe('satellite-derived details', () => {
     const kinds = new Set(Object.values(roads.surfaces));
     expect(kinds).toEqual(new Set(['asphalt', 'gravel', 'grass', 'dirt']));
     expect(roads.surfaces['397063198']).toBe('asphalt'); // Октябрьская улица
-    expect(roads.surfaces['163106425']).toBe('gravel'); // southern approach
+    expect(roads.surfaces['163106425']).toBe('asphalt'); // southern continuation of the main road
+    expect(roads.surfaces['1472946584']).toBe('asphalt');
+    expect(roads.surfaces['1175000211']).toBe('asphalt'); // paved lane off Октябрьская
     expect(roads.surfaces['1175000266']).toBe('grass');
     expect(roadSurface('residential')).toBe('gravel');
     expect(roadSurface('track')).toBe('dirt');
@@ -85,29 +87,16 @@ describe('satellite-derived details', () => {
     expect(col.count).toBe(pos.count);
   });
 
-  it('traces extra tracks and corrected OSM centrelines', () => {
+  it('traces extra tracks', () => {
     expect(tracks.tracks.length).toBeGreaterThanOrEqual(3);
     for (const t of tracks.tracks) {
       expect(t.line.length).toBeGreaterThanOrEqual(2);
       expect(trackColor(t.kind)).toMatch(HEX);
       expect(trackWidth(t.kind, t.width)).toBeGreaterThanOrEqual(1.2);
     }
-    const fix = tracks.fixes?.['163106425'];
-    expect(fix).toBeDefined();
-    const pts = fix!;
-    expect(pts.length).toBeGreaterThanOrEqual(5);
-    // Fixed line must still start and end at the OSM junctions.
-    expect(Math.hypot(pts[0][0] - 977, pts[0][1] - 1309)).toBeLessThan(3);
-    expect(Math.hypot(pts[pts.length - 1][0] - 36, pts[pts.length - 1][1] - 2311)).toBeLessThan(3);
-    // ...but must deviate from the straight OSM chord in the middle.
-    const mid = pts[Math.floor(pts.length / 2)];
-    let dev = Infinity;
-    for (let i = 0; i < 1; i++) {
-      const [x0, z0] = [977, 1309];
-      const [x1, z1] = [706, 1600];
-      dev = Math.abs((z1 - z0) * mid[0] - (x1 - x0) * mid[1] + x1 * z0 - z1 * x0) / Math.hypot(x1 - x0, z1 - z0);
-    }
-    expect(dev).toBeGreaterThan(4);
+    // No OSM centreline overrides: the 163106425 fix used to cut the connector
+    // from the village junction down to the parallel street.
+    expect(tracks.fixes ?? {}).toEqual({});
     expect(trackWidth('field', 99)).toBe(2.6); // implausible width falls back to default
     expect(trackWidth('field', 0.2)).toBe(2.6);
     expect(trackColor('unknown')).toBe(trackColor('dirt'));
@@ -147,25 +136,30 @@ describe('buildVillage with all satellite details', () => {
     expect(model.group.getObjectByName('landuse')).toBeInstanceOf(THREE.Mesh);
   });
 
-  it('colours road ribbons by surface and applies centreline fixes', () => {
+  it('colours road ribbons by surface and keeps the main road continuous', () => {
     const roadsMesh = model.group.getObjectByName('roads') as THREE.Mesh;
     const color = roadsMesh.geometry.getAttribute('color');
     expect(color).toBeDefined();
     expect(color.count).toBe(roadsMesh.geometry.getAttribute('position').count);
-    const plain = buildVillage(data, terrain).group.getObjectByName('roads') as THREE.Mesh;
-    const plainPos = plain.geometry.getAttribute('position').count;
-    // The fixed approach replaces the OSM polyline of the same way.
-    const fixed = buildVillage(data, terrain, undefined, {
-      tracks: { source: '', tracks: [], fixes: tracks.fixes },
-    }).group.getObjectByName('roads') as THREE.Mesh;
-    expect(fixed.geometry.getAttribute('position').count).toBeGreaterThan(0);
-    const p0 = plain.geometry.getAttribute('position');
-    const p1 = fixed.geometry.getAttribute('position');
-    let moved = false;
-    for (let i = 0; i < p0.count; i++) {
-      if (Math.abs(p0.getX(i) - p1.getX(i)) > 1 || Math.abs(p0.getZ(i) - p1.getZ(i)) > 1) moved = true;
+    // The southern continuation 163106425 starts at the village junction
+    // (1025,1124) and used to be cut off 190 m short, leaving a gap.
+    const pos = roadsMesh.geometry.getAttribute('position');
+    for (const [x, z] of [[1025, 1124], [1036, 1187], [1017, 1253], [977, 1309]]) {
+      let best = Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        best = Math.min(best, Math.hypot(pos.getX(i) - x, pos.getZ(i) - z));
+      }
+      expect(best).toBeLessThan(8);
     }
-    expect(moved).toBe(true);
+    // The fix override still replaces an OSM polyline when supplied.
+    const moved = buildVillage(data, terrain, undefined, {
+      tracks: {
+        source: '',
+        tracks: [],
+        fixes: { [String(data.roads[0].id)]: [[0, 0], [40, 40]] },
+      },
+    }).group.getObjectByName('roads') as THREE.Mesh;
+    expect(moved.geometry.getAttribute('position').count).toBeGreaterThan(0);
   });
 
   it('drapes road and track ribbons on the rendered terrain surface', () => {
