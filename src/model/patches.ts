@@ -14,6 +14,7 @@ export interface PatchArea {
 export interface PatchData {
   source: string;
   square?: { xmin: number; xmax: number; zmin: number; zmax: number };
+  squares?: { xmin: number; xmax: number; zmin: number; zmax: number }[];
   count?: number;
   kinds?: Record<string, number>;
   areas: PatchArea[];

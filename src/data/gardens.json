@@ -1,8 +1,12 @@
 {
-  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); vegetable beds, ploughed plots and garden belts behind houses. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
-  "count": 6,
-  "kinds": { "allotment": 2, "tilled": 3, "rough": 1 },
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "squares": [
+    { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 }
+  ],
+  "count": 14,
+  "kinds": { "allotment": 7, "tilled": 5, "rough": 2 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -33,6 +37,46 @@
       "id": "g-school-orchard",
       "kind": "allotment",
       "ring": [[552, 366], [576, 363], [590, 374], [588, 392], [575, 398], [562, 395], [556, 386], [552, 376]]
+    },
+    {
+      "id": "g-w-ne-allotment",
+      "kind": "allotment",
+      "ring": [[230, 196], [300, 186], [300, 258], [296, 262], [284, 258], [276, 250], [252, 250], [236, 238], [230, 230]]
+    },
+    {
+      "id": "g-w-0230-south",
+      "kind": "allotment",
+      "ring": [[280, 284], [288, 283], [300, 286], [300, 300], [284, 298]]
+    },
+    {
+      "id": "g-w-0217-south",
+      "kind": "allotment",
+      "ring": [[108, 278], [128, 282], [132, 272], [160, 268], [175, 275], [180, 300], [170, 315], [150, 318], [128, 308], [112, 300]]
+    },
+    {
+      "id": "g-w-behind-0278",
+      "kind": "allotment",
+      "ring": [[10, 198], [42, 200], [58, 218], [62, 236], [62, 262], [56, 270], [30, 268], [8, 262], [4, 230]]
+    },
+    {
+      "id": "g-w-east-0276",
+      "kind": "rough",
+      "ring": [[38, 266], [64, 262], [72, 270], [72, 282], [60, 290], [46, 294], [36, 288]]
+    },
+    {
+      "id": "g-w-tilled-1",
+      "kind": "tilled",
+      "ring": [[112, 282], [127, 280], [130, 298], [116, 301]]
+    },
+    {
+      "id": "g-w-tilled-2",
+      "kind": "tilled",
+      "ring": [[126, 300], [150, 301], [150, 315], [130, 313]]
+    },
+    {
+      "id": "g-w-se-allotment",
+      "kind": "allotment",
+      "ring": [[163, 322], [210, 322], [225, 338], [250, 340], [300, 344], [300, 450], [163, 450]]
     }
   ]
 }

@@ -41,6 +41,8 @@ const sand = sandJson as unknown as PatchData;
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const PILOT = { xmin: 300, xmax: 600, zmin: 150, zmax: 450 };
+const WEST = { xmin: 0, xmax: 300, zmin: 150, zmax: 450 };
+const SQUARES = [PILOT, WEST];
 
 function ringArea(ring: Point[]): number {
   let sum = 0;
@@ -67,12 +69,15 @@ function bounds(ring: Point[]): { minX: number; maxX: number; minZ: number; maxZ
 }
 
 function insidePilot(ring: Point[], tolerance = 0.01): boolean {
-  const b = bounds(ring);
-  return (
-    b.minX >= PILOT.xmin - tolerance &&
-    b.maxX <= PILOT.xmax + tolerance &&
-    b.minZ >= PILOT.zmin - tolerance &&
-    b.maxZ <= PILOT.zmax + tolerance
+  // Every vertex must lie in one of the traced squares (adjacent squares share an edge).
+  return ring.every(([x, z]) =>
+    SQUARES.some(
+      (s) =>
+        x >= s.xmin - tolerance &&
+        x <= s.xmax + tolerance &&
+        z >= s.zmin - tolerance &&
+        z <= s.zmax + tolerance,
+    ),
   );
 }
 

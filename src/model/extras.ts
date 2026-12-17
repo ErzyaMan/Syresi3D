@@ -18,9 +18,17 @@ export interface ExtraBuilding {
   ring: Point[];
 }
 
+export interface SquareBox {
+  xmin: number;
+  xmax: number;
+  zmin: number;
+  zmax: number;
+}
+
 export interface ExtraBuildingData {
   source: string;
-  square?: { xmin: number; xmax: number; zmin: number; zmax: number };
+  square?: SquareBox; // pilot square (kept for compatibility)
+  squares?: SquareBox[]; // all 300 m squares traced so far
   count?: number;
   buildings: ExtraBuilding[];
 }
@@ -37,7 +45,8 @@ export interface Greenhouse {
 
 export interface GreenhouseData {
   source: string;
-  square?: { xmin: number; xmax: number; zmin: number; zmax: number };
+  square?: SquareBox;
+  squares?: SquareBox[];
   count?: number;
   greenhouses: Greenhouse[];
 }

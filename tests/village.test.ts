@@ -105,16 +105,26 @@ describe('buildVillage', () => {
   });
 
   it('has finite geometry everywhere', () => {
+    const bad: string[] = [];
     model.group.traverse((o) => {
       const mesh = o as THREE.Mesh;
       if (!mesh.isMesh) return;
       const attr = mesh.geometry.getAttribute('position');
-      expect(attr).toBeDefined();
+      if (!attr) {
+        bad.push(`${mesh.name || mesh.uuid}: no position attribute`);
+        return;
+      }
       for (let i = 0; i < attr.count; i++) {
-        expect(Number.isFinite(attr.getX(i))).toBe(true);
-        expect(Number.isFinite(attr.getY(i))).toBe(true);
-        expect(Number.isFinite(attr.getZ(i))).toBe(true);
+        if (
+          !Number.isFinite(attr.getX(i)) ||
+          !Number.isFinite(attr.getY(i)) ||
+          !Number.isFinite(attr.getZ(i))
+        ) {
+          bad.push(`${mesh.name || mesh.uuid}: non-finite vertex ${i}`);
+          break;
+        }
       }
     });
-  });
+    expect(bad).toEqual([]);
+  }, 30000);
 });

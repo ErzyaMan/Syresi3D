@@ -1,8 +1,12 @@
 {
-  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); trampled earth drives and forecourts between houses and garages. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
-  "count": 2,
-  "kinds": { "earth": 2 },
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "squares": [
+    { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 }
+  ],
+  "count": 5,
+  "kinds": { "earth": 5 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -13,6 +17,21 @@
       "id": "y-0240e-front",
       "kind": "earth",
       "ring": [[561.5, 264.2], [571.2, 263.2], [572.8, 268.0], [570.5, 271.0], [562.2, 268.5]]
+    },
+    {
+      "id": "y-w-0218-yard",
+      "kind": "earth",
+      "ring": [[224, 298], [234, 296], [238, 308], [228, 314], [222, 306]]
+    },
+    {
+      "id": "y-w-0215-yard",
+      "kind": "earth",
+      "ring": [[190, 284], [212, 284], [213, 290], [191, 290]]
+    },
+    {
+      "id": "y-w-garden-track",
+      "kind": "earth",
+      "ring": [[168, 404], [188, 402], [192, 414], [184, 424], [168, 422], [162, 412]]
     }
   ]
 }

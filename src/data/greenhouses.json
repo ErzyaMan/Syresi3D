@@ -1,7 +1,11 @@
 {
-  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); pale translucent or white-roofed greenhouses in yards. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
-  "count": 3,
+  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "squares": [
+    { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 }
+  ],
+  "count": 4,
   "greenhouses": [
     {
       "id": "gh-film-421",
@@ -29,6 +33,15 @@
       "height": 1.9,
       "note": "small pale patch in the yard north-west of house 1175000205",
       "ring": [[571.8, 412.3], [575.3, 411.2], [576.5, 414.2], [572.9, 415.4]]
+    },
+    {
+      "id": "gh-w-film-1",
+      "kind": "film",
+      "roofColor": "#dfeef0",
+      "wallColor": "#cdd8d6",
+      "height": 2.0,
+      "note": "pale bluish tunnel strips in the garden belt north-east of house 0232",
+      "ring": [[249.0, 228.2], [253.6, 224.8], [255.2, 227.0], [250.4, 230.6]]
     }
   ]
 }
