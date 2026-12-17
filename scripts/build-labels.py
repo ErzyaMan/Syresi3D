@@ -56,9 +56,12 @@ def centroid(pts: list[tuple[float, float]]) -> tuple[float, float]:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--village", default="src/data/village.json")
+    ap.add_argument("--water", default="", help="extra floodplain water JSON (default: water.json next to village)")
     ap.add_argument("--out", default="src/data/labels.json")
     args = ap.parse_args()
     village = json.loads(Path(args.village).read_text(encoding="utf-8"))
+    water_path = Path(args.water) if args.water else Path(args.village).with_name("water.json")
+    extra_water = json.loads(water_path.read_text(encoding="utf-8")) if water_path.exists() else {"areas": []}
     labels: list[dict] = []
 
     # Village name at the centre of the built-up area.
@@ -185,6 +188,30 @@ def main() -> None:
         oxbow = area >= 15000
         labels.append({
             "id": f"lake-unnamed-{water['id']}",
+            "kind": "lake",
+            "text": "Старица" if oxbow else "Пруд",
+            "x": round(cx, 1),
+            "z": round(cz, 1),
+            "minDist": 0,
+            "maxDist": 4200,
+            "priority": 35,
+            "size": "normal" if oxbow else "small",
+        })
+
+    # Extra water bodies traced from satellite outside OSM (local metre rings).
+    for area in extra_water.get("areas", []):
+        if area.get("name"):
+            continue
+        ring = [tuple(p) for p in area["ring"]]
+        if len(ring) < 3:
+            continue
+        area_m2 = ring_area(ring + [ring[0]])
+        if area_m2 < 200:
+            continue
+        cx, cz = centroid(ring)
+        oxbow = area.get("kind") == "oxbow" or area_m2 >= 15000
+        labels.append({
+            "id": f"lake-unnamed-{area['id']}",
             "kind": "lake",
             "text": "Старица" if oxbow else "Пруд",
             "x": round(cx, 1),
