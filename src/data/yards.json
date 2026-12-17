@@ -1,6 +1,6 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1050 },
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1350 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
@@ -13,10 +13,12 @@
     { "xmin": 900, "xmax": 1200, "zmin": 750, "zmax": 1050 },
     { "xmin": 300, "xmax": 600, "zmin": 750, "zmax": 1050 },
     { "xmin": -300, "xmax": 0, "zmin": -150, "zmax": 150 },
-    { "xmin": -300, "xmax": 0, "zmin": 150, "zmax": 450 }
+    { "xmin": -300, "xmax": 0, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 1050, "zmax": 1350 },
+    { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 }
   ],
-  "count": 40,
-  "kinds": { "earth": 40 },
+  "count": 49,
+  "kinds": { "earth": 49 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -217,6 +219,51 @@
       "id": "y-w1-yard-0297",
       "kind": "earth",
       "ring": [[-50, -58], [-38, -60], [-30, -50], [-40, -44], [-52, -48]]
+    },
+    {
+      "id": "y-s3-yard-0158",
+      "kind": "earth",
+      "ring": [[822, 1190], [842, 1186], [856, 1200], [850, 1218], [830, 1216], [818, 1204]]
+    },
+    {
+      "id": "y-s3-yard-0157",
+      "kind": "earth",
+      "ring": [[852, 1228], [876, 1226], [898, 1244], [894, 1266], [870, 1268], [850, 1250]]
+    },
+    {
+      "id": "y-s4-yard-0154",
+      "kind": "earth",
+      "ring": [[944, 1068], [950, 1052], [966, 1050], [972, 1058], [960, 1070]]
+    },
+    {
+      "id": "y-s4-yard-0155",
+      "kind": "earth",
+      "ring": [[968, 1078], [980, 1066], [996, 1072], [994, 1084], [974, 1084]]
+    },
+    {
+      "id": "y-s4-yard-0156",
+      "kind": "earth",
+      "ring": [[978, 1094], [988, 1082], [1000, 1088], [998, 1100], [982, 1102]]
+    },
+    {
+      "id": "y-s4-yard-0152",
+      "kind": "earth",
+      "ring": [[1012, 1052], [1046, 1052], [1048, 1064], [1022, 1070], [1010, 1062]]
+    },
+    {
+      "id": "y-s4-yard-3194",
+      "kind": "earth",
+      "ring": [[1024, 1076], [1040, 1074], [1060, 1082], [1062, 1096], [1046, 1098], [1026, 1092]]
+    },
+    {
+      "id": "y-s4-yard-0708",
+      "kind": "earth",
+      "ring": [[986, 1104], [1004, 1100], [1014, 1110], [1010, 1122], [990, 1124]]
+    },
+    {
+      "id": "y-s4-yard-0709",
+      "kind": "earth",
+      "ring": [[1050, 1102], [1072, 1098], [1078, 1118], [1058, 1124], [1050, 1114]]
     }
   ]
 }
