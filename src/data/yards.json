@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750. Local metres: x east, z south; rings are open.",
   "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1350 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -15,10 +15,11 @@
     { "xmin": -300, "xmax": 0, "zmin": -150, "zmax": 150 },
     { "xmin": -300, "xmax": 0, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 1050, "zmax": 1350 },
-    { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 }
+    { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 },
+    { "xmin": 0, "xmax": 300, "zmin": 450, "zmax": 750 }
   ],
-  "count": 53,
-  "kinds": { "earth": 53 },
+  "count": 58,
+  "kinds": { "earth": 58 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -284,6 +285,31 @@
       "id": "y-s3-yard-0159",
       "kind": "earth",
       "ring": [[782, 1130], [802, 1128], [820, 1146], [824, 1164], [818, 1178], [800, 1174], [784, 1158], [776, 1144]]
+    },
+    {
+      "id": "y-sw-yard-0184",
+      "kind": "earth",
+      "ring": [[176, 512], [198, 508], [206, 524], [202, 540], [184, 544], [172, 530]]
+    },
+    {
+      "id": "y-sw-yard-0181",
+      "kind": "earth",
+      "ring": [[155, 586], [176, 578], [190, 588], [190, 598], [178, 606], [158, 604]]
+    },
+    {
+      "id": "y-sw-yard-0180",
+      "kind": "earth",
+      "ring": [[180, 597], [194, 591], [205, 597], [205, 612], [196, 620], [181, 617]]
+    },
+    {
+      "id": "y-sw-yard-0186",
+      "kind": "earth",
+      "ring": [[176, 648], [208, 662], [240, 676], [258, 684], [266, 674], [268, 690], [256, 702], [248, 702], [226, 690], [196, 678], [176, 662]]
+    },
+    {
+      "id": "y-sw-yard-0185",
+      "kind": "earth",
+      "ring": [[268, 640], [275, 630], [295, 640], [292, 660], [275, 664], [265, 655]]
     }
   ]
 }

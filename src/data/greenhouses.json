@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750. Local metres: x east, z south; rings are open.",
   "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1350 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -15,7 +15,8 @@
     { "xmin": -300, "xmax": 0, "zmin": -150, "zmax": 150 },
     { "xmin": -300, "xmax": 0, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 1050, "zmax": 1350 },
-    { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 }
+    { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 },
+    { "xmin": 0, "xmax": 300, "zmin": 450, "zmax": 750 }
   ],
   "count": 10,
   "greenhouses": [
