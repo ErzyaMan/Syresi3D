@@ -1,6 +1,6 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 1050 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
@@ -8,10 +8,11 @@
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 },
-    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 }
+    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 },
+    { "xmin": 600, "xmax": 900, "zmin": 750, "zmax": 1050 }
   ],
-  "count": 22,
-  "kinds": { "earth": 22 },
+  "count": 27,
+  "kinds": { "earth": 27 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -122,6 +123,31 @@
       "id": "y-nw-yard-0270",
       "kind": "earth",
       "ring": [[270, 103], [280, 108], [277, 116], [267, 112]]
+    },
+    {
+      "id": "y-s1-yard-0176",
+      "kind": "earth",
+      "ring": [[637, 826], [649, 822], [654, 830], [649, 840], [639, 842]]
+    },
+    {
+      "id": "y-s1-yard-0165",
+      "kind": "earth",
+      "ring": [[603, 908], [613, 906], [623, 916], [619, 922], [608, 920]]
+    },
+    {
+      "id": "y-s1-yard-0175",
+      "kind": "earth",
+      "ring": [[656, 873], [667, 868], [677, 874], [672, 882], [658, 881]]
+    },
+    {
+      "id": "y-s1-yard-0137",
+      "kind": "earth",
+      "ring": [[828, 889], [837, 884], [842, 890], [838, 899], [829, 900], [825, 895]]
+    },
+    {
+      "id": "y-s1-yard-0163",
+      "kind": "earth",
+      "ring": [[672, 1003], [682, 999], [689, 1005], [683, 1014], [674, 1012]]
     }
   ]
 }

@@ -1,6 +1,6 @@
 {
-  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
+  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 1050 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
@@ -8,9 +8,10 @@
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 },
-    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 }
+    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 },
+    { "xmin": 600, "xmax": 900, "zmin": 750, "zmax": 1050 }
   ],
-  "count": 7,
+  "count": 10,
   "greenhouses": [
     {
       "id": "gh-film-421",
@@ -74,6 +75,33 @@
       "height": 1.9,
       "note": "short pale strip beside the white yard roof north-west of house 0268",
       "ring": [[209.5, 104.5], [213.8, 102.5], [216.0, 106.0], [211.5, 108.5]]
+    },
+    {
+      "id": "gh-s1-yard-695",
+      "kind": "film",
+      "roofColor": "#dde8ec",
+      "wallColor": "#c4d0d4",
+      "height": 2.0,
+      "note": "bright white-blue tunnel strip in the yard east of house 0175",
+      "ring": [[692, 865.5], [694, 861.5], [698, 863], [696, 867]]
+    },
+    {
+      "id": "gh-s1-field-723",
+      "kind": "film",
+      "roofColor": "#d9e5e7",
+      "wallColor": "#c2ced0",
+      "height": 1.9,
+      "note": "small white tunnel spot in the field south of house 0162",
+      "ring": [[720.5, 1017], [724, 1015.5], [725.5, 1019.5], [722, 1021]]
+    },
+    {
+      "id": "gh-s1-yard-674",
+      "kind": "film",
+      "roofColor": "#dce8ea",
+      "wallColor": "#c5d1d3",
+      "height": 2.0,
+      "note": "round pale dome in the yard south of house 0163",
+      "ring": [[671, 1015], [676, 1014], [677, 1019], [673, 1021]]
     }
   ]
 }
