@@ -13,6 +13,7 @@ import {
 import { buildHouseParts } from './house.ts';
 import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
 import { houseStyle, roadWidth } from './style.ts';
+import { buildTrees, type TreeData } from './trees.ts';
 import type { BuildingData, Point, VillageData } from './types.ts';
 
 export const ROAD_Y = 0.25; // metres above the sampled terrain surface
@@ -24,6 +25,7 @@ export interface VillageModel {
   walls: THREE.Mesh;
   roofs: THREE.Mesh;
   church: THREE.Group | null;
+  trees: THREE.Group | null;
   buildings: BuildingData[]; // houses only, in merge order
   wallRanges: FaceRange[];
   roofRanges: FaceRange[];
@@ -150,7 +152,7 @@ function lowestGround(terrain: Terrain, points: Point[]): number {
   return min;
 }
 
-export function buildVillage(data: VillageData, terrain: Terrain): VillageModel {
+export function buildVillage(data: VillageData, terrain: Terrain, trees?: TreeData): VillageModel {
   const group = new THREE.Group();
   group.name = 'village';
 
@@ -200,6 +202,12 @@ export function buildVillage(data: VillageData, terrain: Terrain): VillageModel 
   const roofs = mergedMesh('roofs', mergedRoofs.positions, mergedRoofs.colors);
   group.add(walls, roofs);
 
+  let treeGroup: THREE.Group | null = null;
+  if (trees && trees.trees.length > 0) {
+    treeGroup = buildTrees(trees, terrain);
+    group.add(treeGroup);
+  }
+
   const church = (group.getObjectByName('church') as THREE.Group | undefined) ?? null;
 
   const resolvePick = (hit: THREE.Intersection): BuildingData | null => {
@@ -225,6 +233,7 @@ export function buildVillage(data: VillageData, terrain: Terrain): VillageModel 
     walls,
     roofs,
     church,
+    trees: treeGroup,
     buildings,
     wallRanges: mergedWalls.ranges,
     roofRanges: mergedRoofs.ranges,
