@@ -276,6 +276,65 @@ body.walking #walk-hints {
   bottom: 68px;
 }
 
+#walk-poi {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+  pointer-events: none;
+  z-index: 4;
+}
+
+#walk-poi[hidden] {
+  display: none;
+}
+
+.poi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(20, 34, 44, 0.68);
+  color: #f3f7fa;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+  backdrop-filter: blur(6px);
+}
+
+.poi-arrow {
+  display: inline-block;
+  font-size: 14px;
+  line-height: 1;
+  color: #ffd166;
+}
+
+.poi-dist {
+  opacity: 0.78;
+}
+
+@media (max-width: 620px) {
+  #walk-poi {
+    top: 8px;
+    gap: 5px;
+  }
+
+  .poi-chip {
+    padding: 5px 8px;
+    font-size: 11px;
+  }
+
+  .poi-chip:nth-child(n + 3) {
+    display: none;
+  }
+}
+
 body.walking .attribution {
   z-index: 3;
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { polygonArea } from '../geo/geometry.ts';
 import { project, projectRing } from '../geo/project.ts';
 import type { Terrain } from '../geo/terrain.ts';
+import { buildBridge, kalyaBridge, submergeStreamAtBridge, STREAM_UNDER_BRIDGE_Y, type BridgeDef } from './bridge.ts';
 import { buildChurch } from './church.ts';
 import { buildExtras, type ExtraBuildingData, type GreenhouseData } from './extras.ts';
 import { buildFences, type FenceData } from './fences.ts';
@@ -67,6 +68,7 @@ export interface VillageModel {
   trees: THREE.Group | null;
   fences: THREE.InstancedMesh | null;
   extras: THREE.Group | null; // satellite-traced outbuildings and greenhouses
+  bridge: BridgeDef | null; // Kalya stream road bridge (deck and parapets)
   gardens: THREE.Mesh | null;
   yards: THREE.Mesh | null;
   sand: THREE.Mesh | null;
@@ -78,7 +80,7 @@ export interface VillageModel {
   resolvePick(hit: THREE.Intersection): BuildingData | null;
 }
 
-function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): THREE.Group {
+function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData, bridge: BridgeDef | null): THREE.Group {
   const group = new THREE.Group();
   group.name = 'water';
   const mat = new THREE.MeshLambertMaterial({ color: '#5f93bf', side: THREE.DoubleSide });
@@ -99,9 +101,18 @@ function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): 
   }
   const streamMat = new THREE.LineBasicMaterial({ color: '#4d86b5' });
   for (const stream of data.streams) {
-    const pts = projectRing(stream.line).map(
-      ([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z) + STREAM_Y, z),
-    );
+    // Under the road bridge the Kalya line dips beneath the deck slab.
+    const pts =
+      bridge && stream.id === bridge.streamId
+        ? submergeStreamAtBridge(projectRing(stream.line), bridge).map(
+            (p) =>
+              new THREE.Vector3(
+                p.x,
+                terrain.heightAt(p.x, p.z) + (p.under ? STREAM_UNDER_BRIDGE_Y : STREAM_Y),
+                p.z,
+              ),
+          )
+        : projectRing(stream.line).map(([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z) + STREAM_Y, z));
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), streamMat);
     line.name = `stream:${stream.id}`;
     group.add(line);
@@ -262,6 +273,7 @@ export function buildVillage(
   group.name = 'village';
 
   const waterLevels = computeWaterLevels(terrain, data.waterAreas);
+  const bridge = kalyaBridge(data, details?.roadWidths?.widths);
   group.add(buildGround(terrain, waterLevels));
   if (details?.landuse && details.landuse.areas.length > 0) {
     group.add(buildLanduse(details.landuse, terrain));
@@ -275,7 +287,7 @@ export function buildVillage(
   if (sand) group.add(sand);
   group.add(buildContours(terrain, waterLevels));
 
-  const water = buildWater(waterLevels, terrain, data);
+  const water = buildWater(waterLevels, terrain, data, bridge);
   group.add(water);
   group.add(
     buildRoads(data, terrain, details?.roadWidths, details?.roadSurfaces?.surfaces, details?.tracks),
@@ -283,6 +295,7 @@ export function buildVillage(
   if (details?.tracks && details.tracks.tracks.length > 0) {
     group.add(buildTracks(details.tracks, terrain));
   }
+  if (bridge) group.add(buildBridge(bridge, terrain));
 
   const buildings: BuildingData[] = [];
   const wallParts: { positions: number[]; colors: number[] }[] = [];
@@ -370,6 +383,7 @@ export function buildVillage(
     trees: treeGroup,
     fences: fenceMesh,
     extras: extras.group,
+    bridge,
     gardens,
     yards,
     sand,

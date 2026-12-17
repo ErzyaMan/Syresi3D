@@ -10,10 +10,18 @@ import {
 } from './player.ts';
 import type { WalkWorld } from './world.ts';
 
+export interface WalkPoi {
+  id: string;
+  text: string;
+  x: number;
+  z: number;
+}
+
 export interface WalkModeOptions {
   viewer: Viewer;
   world: WalkWorld;
   spawn?: { x: number; z: number; facing?: number };
+  pois?: WalkPoi[]; // landmarks shown as a compass strip of nearest hints
   onEnter?: () => void;
   onExit?: () => void;
 }
@@ -74,6 +82,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
   let touchJump = false;
 
   const hints = document.getElementById('walk-hints');
+  const poiBar = document.getElementById('walk-poi');
   const touchControls = document.getElementById('touch-controls');
   const joystick = document.getElementById('joystick');
   const knob = document.getElementById('joystick-knob');
@@ -269,6 +278,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
     clearInputs();
     document.body.classList.toggle('walking', active);
     if (hints) hints.hidden = !active;
+    if (poiBar) poiBar.hidden = !active;
     if (touchControls) touchControls.hidden = !active;
     character.group.visible = active;
     if (active) {
@@ -290,6 +300,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
       lastTime = performance.now();
       placeCamera(0, true);
       character.update(player);
+      updatePoi();
       options.onEnter?.();
       requestLock();
     } else {
@@ -310,6 +321,62 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
 
   const toggle = (): void => setActive(!active);
 
+  // --- POI hints ------------------------------------------------------------
+  // The nearest landmarks appear as chips with an arrow pointing towards them
+  // relative to the camera yaw and the distance in metres.
+  const POI_LIMIT = 3;
+  const pois = options.pois ?? [];
+  const poiChips: { root: HTMLSpanElement; arrow: HTMLSpanElement; name: HTMLSpanElement; dist: HTMLSpanElement }[] = [];
+  if (poiBar) {
+    for (let i = 0; i < POI_LIMIT; i++) {
+      const root = document.createElement('span');
+      root.className = 'poi-chip';
+      const arrow = document.createElement('span');
+      arrow.className = 'poi-arrow';
+      arrow.textContent = '↑';
+      const name = document.createElement('span');
+      name.className = 'poi-name';
+      const dist = document.createElement('span');
+      dist.className = 'poi-dist';
+      root.append(arrow, name, dist);
+      root.hidden = true;
+      poiBar.appendChild(root);
+      poiChips.push({ root, arrow, name, dist });
+    }
+  }
+
+  const formatDistance = (d: number): string => {
+    if (d < 1000) return `${Math.max(1, Math.round(d))} м`;
+    return `${(d / 1000).toFixed(1).replace('.', ',')} км`;
+  };
+
+  const updatePoi = (): void => {
+    if (!active || poiChips.length === 0) return;
+    const nearest = pois
+      .map((p) => ({ p, d: Math.hypot(p.x - player.x, p.z - player.z) }))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, POI_LIMIT);
+    const fx = -Math.sin(yaw);
+    const fz = -Math.cos(yaw);
+    const rx = Math.cos(yaw);
+    const rz = -Math.sin(yaw);
+    for (let i = 0; i < poiChips.length; i++) {
+      const chip = poiChips[i];
+      const item = nearest[i];
+      if (!item) {
+        if (!chip.root.hidden) chip.root.hidden = true;
+        continue;
+      }
+      const dx = item.p.x - player.x;
+      const dz = item.p.z - player.z;
+      const angle = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
+      if (chip.root.hidden) chip.root.hidden = false;
+      chip.arrow.style.transform = `rotate(${angle.toFixed(3)}rad)`;
+      if (chip.name.textContent !== item.p.text) chip.name.textContent = item.p.text;
+      chip.dist.textContent = formatDistance(item.d);
+    }
+  };
+
   const teleport = (x: number, z: number, facing = player.facing): void => {
     player.x = x;
     player.z = z;
@@ -323,6 +390,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
     if (active) {
       placeCamera(0, true);
       character.update(player);
+      updatePoi();
     }
   };
 
@@ -350,6 +418,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
     };
     stepPlayer(player, dt, cmd, world);
     character.update(player);
+    updatePoi();
     placeCamera(dt);
   };
 
@@ -372,6 +441,7 @@ export function createWalkMode(options: WalkModeOptions): WalkMode {
     jumpBtn?.removeEventListener('pointercancel', onJumpUp);
     jumpBtn?.removeEventListener('pointerleave', onJumpUp);
     scene.remove(character.group);
+    poiBar?.replaceChildren();
   };
 
   return {

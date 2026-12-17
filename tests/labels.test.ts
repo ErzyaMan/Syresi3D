@@ -19,6 +19,26 @@ describe('map labels data', () => {
     expect(labels.some((l) => l.text === 'Октябрьская улица')).toBe(true);
   });
 
+  it('labels the school, the Kalya bridge and unnamed ponds', () => {
+    const school = labels.find((l) => l.id === 'poi-school');
+    expect(school?.text).toBe('Школа');
+    // Inside the school building rectangle (x 526..563, z 378..412).
+    expect(school!.x).toBeGreaterThan(530);
+    expect(school!.x).toBeLessThan(560);
+    expect(school!.z).toBeGreaterThan(380);
+    expect(school!.z).toBeLessThan(410);
+    // POIs are ordered church -> school -> bridge by priority for the walk compass.
+    const pois = labels.filter((l) => l.kind === 'poi').sort((a, b) => (b.priority ?? 0) - (a.priority ?? 0));
+    expect(pois.map((l) => l.text)).toEqual(['Церковь Николая Чудотворца', 'Школа', 'Мост через Калю']);
+
+    const bridgeLabel = labels.find((l) => l.id === 'poi-bridge-kalya')!;
+    expect(Math.hypot(bridgeLabel.x - 1.78, bridgeLabel.z - 107.64)).toBeLessThan(0.3);
+
+    const generic = labels.filter((l) => l.id.includes('unnamed'));
+    expect(generic.length).toBeGreaterThanOrEqual(3);
+    expect(generic.every((l) => l.text === 'Пруд' || l.text === 'Старица')).toBe(true);
+  });
+
   it('has finite coordinates, non-empty text and unique ids', () => {
     const ids = new Set<string>();
     for (const l of labels) {

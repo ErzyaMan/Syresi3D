@@ -119,6 +119,82 @@ def main() -> None:
         })
         seen_streets.setdefault(name, []).extend(pts)
 
+    # School landmark (OSM building 397063197 has no name tag).
+    for b in village["buildings"]:
+        if b["id"] == 397063197:
+            ring = [project(lat, lon) for lat, lon in b["ring"]]
+            cx, cz = centroid(ring)
+            labels.append({
+                "id": "poi-school",
+                "kind": "poi",
+                "text": "Школа",
+                "x": round(cx, 1),
+                "z": round(cz, 1),
+                "minDist": 0,
+                "maxDist": 2600,
+                "priority": 85,
+                "size": "normal",
+            })
+
+    # Kalya bridge: road 337559896 crosses stream 337559877.
+    bridge_road = next((r for r in village["roads"] if r["id"] == 337559896), None)
+    bridge_stream = next((s for s in village["streams"] if s["id"] == 337559877), None)
+    if bridge_road and bridge_stream:
+        road_pts = [project(lat, lon) for lat, lon in bridge_road["line"]]
+        stream_pts = [project(lat, lon) for lat, lon in bridge_stream["line"]]
+        hit = None
+        for i in range(len(road_pts) - 1):
+            a, b = road_pts[i], road_pts[i + 1]
+            for j in range(len(stream_pts) - 1):
+                c, d = stream_pts[j], stream_pts[j + 1]
+                den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
+                if abs(den) < 1e-9:
+                    continue
+                t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den
+                u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den
+                if 0 <= t <= 1 and 0 <= u <= 1:
+                    hit = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+                    break
+            if hit:
+                break
+        if hit:
+            labels.append({
+                "id": "poi-bridge-kalya",
+                "kind": "poi",
+                "text": "Мост через Калю",
+                "x": round(hit[0], 1),
+                "z": round(hit[1], 1),
+                "minDist": 0,
+                "maxDist": 2400,
+                "priority": 75,
+                "size": "normal",
+            })
+
+    # Unnamed ponds and oxbows inside the mapped area get a generic label.
+    def ring_area(ring: list[tuple[float, float]]) -> float:
+        return abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
+
+    for water in village["waterAreas"]:
+        if water.get("name") or water["id"] == "relation/3471037" or len(water["rings"]) != 1:
+            continue
+        ring = [project(lat, lon) for lat, lon in water["rings"][0]]
+        area = ring_area(ring)
+        if area < 200:
+            continue
+        cx, cz = centroid(ring)
+        oxbow = area >= 15000
+        labels.append({
+            "id": f"lake-unnamed-{water['id']}",
+            "kind": "lake",
+            "text": "Старица" if oxbow else "Пруд",
+            "x": round(cx, 1),
+            "z": round(cz, 1),
+            "minDist": 0,
+            "maxDist": 4200,
+            "priority": 35,
+            "size": "normal" if oxbow else "small",
+        })
+
     # Named water bodies (lakes, oxbows, backwaters) and the Sura river.
     for water in village["waterAreas"]:
         name = water.get("name")

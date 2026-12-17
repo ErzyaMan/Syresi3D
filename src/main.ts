@@ -118,6 +118,9 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')
 const walk = createWalkMode({
   viewer,
   world: walkWorld,
+  pois: (labelsJson as unknown as LabelData).labels
+    .filter((l) => l.kind === 'poi')
+    .map((l) => ({ id: l.id, text: l.text, x: l.x, z: l.z })),
   onEnter: () => card.hide(),
 });
 viewer.onFrame.push(() => walk.update());

@@ -9,6 +9,7 @@ import { ROAD_Y, type RoadWidthData } from '../model/village.ts';
 import { roadWidth } from '../model/style.ts';
 import type { FenceData } from '../model/fences.ts';
 import type { ExtraBuildingData, GreenhouseData } from '../model/extras.ts';
+import { bridgePoint, bridgeRails, kalyaBridge, type BridgeDef } from '../model/bridge.ts';
 
 export { ROAD_Y };
 export const TRACK_Y = 0.22; // matches buildTracks lift in src/model/village.ts
@@ -33,6 +34,8 @@ export interface WalkWorld {
   insideWater(x: number, z: number): boolean;
   /** True inside a building footprint, or within margin metres of its walls. */
   isInsideBuilding(x: number, z: number, margin?: number): boolean;
+  /** The Kalya road bridge (walkable deck, solid parapets), if the data has it. */
+  bridge?: BridgeDef | null;
   /**
    * Moves a circle of radius r from (x, z) towards (nx, nz), sliding along
    * building walls, fences and tree trunks and refusing to enter water.
@@ -255,14 +258,19 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
     }
   }
 
+  const bridge = kalyaBridge(village, input.roadWidths?.widths);
+
   // --- Fences --------------------------------------------------------------
   const fenceSegs: FenceSeg[] = [];
   const fenceGrid = createGrid(16);
-  for (const [x0, z0, x1, z1] of input.fences?.segments ?? []) {
+  const addFence = (x0: number, z0: number, x1: number, z1: number): void => {
     const index = fenceSegs.length;
     fenceSegs.push({ ax: x0, az: z0, bx: x1, bz: z1 });
     insertGrid(fenceGrid, index, Math.min(x0, x1) - 0.5, Math.max(x0, x1) + 0.5, Math.min(z0, z1) - 0.5, Math.max(z0, z1) + 0.5);
-  }
+  };
+  for (const [x0, z0, x1, z1] of input.fences?.segments ?? []) addFence(x0, z0, x1, z1);
+  // Bridge parapets block the walker like fences, leaving the roadway open.
+  if (bridge) for (const [x0, z0, x1, z1] of bridgeRails(bridge)) addFence(x0, z0, x1, z1);
 
   // --- Tree trunks ---------------------------------------------------------
   const treePoints: TreePoint[] = [];
@@ -303,6 +311,14 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
     if (!Array.isArray(track.line) || track.line.length < 2) continue;
     const pts: Point[] = track.line.map(([x, z]) => [x, z]);
     pushLine(pts, trackWidth(track.kind, track.width) / 2, TRACK_Y);
+  }
+  // The bridge deck is the highest walking surface across the stream.
+  if (bridge) {
+    pushLine(
+      [bridgePoint(bridge, -bridge.halfLen, 0), bridgePoint(bridge, bridge.halfLen, 0)],
+      bridge.halfWidth - bridge.railThickness,
+      ROAD_Y + bridge.lift,
+    );
   }
 
   // Reusable dedupe stamp for grid queries.
@@ -436,5 +452,5 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
     return [x, z];
   };
 
-  return { surfaceHeightAt, insideWater, isInsideBuilding, resolve };
+  return { surfaceHeightAt, insideWater, isInsideBuilding, bridge, resolve };
 }
