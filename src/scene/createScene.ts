@@ -18,7 +18,7 @@ const VIEW_DIR = new THREE.Vector3(-0.55, 0.47, 0.68).normalize();
 
 export const VIEWS: Record<ViewName, { position: [number, number, number]; target: [number, number, number] }> = {
   village: { position: [-700, 720, 1050], target: [150, 0, 0] },
-  sura: { position: [2300, 2100, 2300], target: [3900, 0, 50] },
+  sura: { position: [2300, 2050, 2350], target: [3900, 80, 50] },
 };
 
 // Picks the closest camera distance along VIEW_DIR that keeps every frame
@@ -29,15 +29,19 @@ function fitCamera(viewer: Viewer): void {
   if (!points || points.length === 0) return;
   let minX = Infinity;
   let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
   let minZ = Infinity;
   let maxZ = -Infinity;
   for (const p of points) {
     minX = Math.min(minX, p.x);
     maxX = Math.max(maxX, p.x);
+    minY = Math.min(minY, p.y);
+    maxY = Math.max(maxY, p.y);
     minZ = Math.min(minZ, p.z);
     maxZ = Math.max(maxZ, p.z);
   }
-  const target = new THREE.Vector3((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+  const target = new THREE.Vector3((minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2);
   const probe = camera.clone();
   const margin = 0.9;
   const fits = (dist: number): boolean => {
@@ -47,8 +51,8 @@ function fitCamera(viewer: Viewer): void {
     probe.updateProjectionMatrix();
     const v = new THREE.Vector3();
     for (const p of points) {
-      for (const y of [0, 9]) {
-        v.set(p.x, y, p.z).project(probe);
+      for (const dy of [0, 9]) {
+        v.set(p.x, p.y + dy, p.z).project(probe);
         if (Math.abs(v.x) > margin || Math.abs(v.y) > margin || v.z > 1) return false;
       }
     }
@@ -73,11 +77,14 @@ export function frameVillage(viewer: Viewer, points: THREE.Vector3[]): void {
 }
 
 export function setView(viewer: Viewer, name: ViewName): void {
-  viewer.userMoved = false;
   if (name === 'village' && viewer.framePoints) {
+    viewer.userMoved = false;
     fitCamera(viewer);
     return;
   }
+  // Fixed presets keep their framing until the user moves the camera;
+  // resizing must not snap back to the auto-fitted village view.
+  viewer.userMoved = true;
   const view = VIEWS[name];
   viewer.camera.position.set(...view.position);
   viewer.controls.target.set(...view.target);
@@ -98,12 +105,13 @@ export function createViewer(container: HTMLElement): Viewer {
   scene.background = new THREE.Color(SKY_COLOR);
   scene.fog = new THREE.Fog(SKY_COLOR, 4500, 14000);
 
-  const hemi = new THREE.HemisphereLight('#ffffff', '#77835f', 1.1);
+  const hemi = new THREE.HemisphereLight('#ffffff', '#77835f', 0.95);
   scene.add(hemi);
 
-  // The sun shadow frustum covers the main village (outside clusters are not shadowed).
-  const sun = new THREE.DirectionalLight('#fff2dc', 2.4);
-  sun.position.set(550, 800, 550);
+  // A lower side sun makes the slopes and ravines readable.
+  // The shadow frustum covers the main village (outside clusters are not shadowed).
+  const sun = new THREE.DirectionalLight('#fff2dc', 2.7);
+  sun.position.set(650, 760, 550);
   sun.castShadow = !isMobile;
   sun.shadow.mapSize.set(4096, 4096);
   sun.shadow.camera.left = -1500;
@@ -113,7 +121,7 @@ export function createViewer(container: HTMLElement): Viewer {
   sun.shadow.camera.near = 1;
   sun.shadow.camera.far = 3600;
   sun.shadow.bias = -0.0005;
-  sun.target.position.set(0, 0, 250);
+  sun.target.position.set(0, 100, 250);
   scene.add(sun);
   scene.add(sun.target);
 

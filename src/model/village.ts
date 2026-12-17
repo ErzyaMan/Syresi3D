@@ -1,17 +1,23 @@
 import * as THREE from 'three';
 import { polygonArea } from '../geo/geometry.ts';
 import { project, projectRing } from '../geo/project.ts';
+import type { Terrain } from '../geo/terrain.ts';
 import { buildChurch } from './church.ts';
+import {
+  buildContours,
+  buildGround,
+  computeWaterLevels,
+  WATER_SURFACE_OFFSET,
+  type WaterLevel,
+} from './ground.ts';
 import { buildHouseParts } from './house.ts';
-import { findBuildingIndex, mergeTriangles, type FaceRange } from './merge.ts';
+import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
 import { houseStyle, roadWidth } from './style.ts';
 import type { BuildingData, Point, VillageData } from './types.ts';
 
-// The data rectangle reaches the Sura (about 5.9 km east of the centre),
-// so the ground plane is wide enough to cover it in every direction.
-export const GROUND_SIZE = 16000;
-export const WATER_Y = 0.2;
-export const ROAD_Y = 0.1;
+export const ROAD_Y = 0.25; // metres above the sampled terrain surface
+export const STREAM_Y = 0.5;
+export const FOUNDATION_DEPTH = 0.35; // houses are embedded this deep into the slope
 
 export interface VillageModel {
   group: THREE.Group;
@@ -21,47 +27,35 @@ export interface VillageModel {
   buildings: BuildingData[]; // houses only, in merge order
   wallRanges: FaceRange[];
   roofRanges: FaceRange[];
+  terrain: Terrain;
+  waterLevels: WaterLevel[];
   resolvePick(hit: THREE.Intersection): BuildingData | null;
 }
 
-function buildGround(): THREE.Mesh {
-  const geo = new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE);
-  geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(
-    geo,
-    new THREE.MeshLambertMaterial({
-      color: '#8ea56d',
-      polygonOffset: true,
-      polygonOffsetFactor: 2,
-      polygonOffsetUnits: 2,
-    }),
-  );
-  mesh.name = 'ground';
-  mesh.receiveShadow = true;
-  return mesh;
-}
-
-function buildWater(data: VillageData): THREE.Group {
+function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): THREE.Group {
   const group = new THREE.Group();
   group.name = 'water';
   const mat = new THREE.MeshLambertMaterial({ color: '#5f93bf', side: THREE.DoubleSide });
-  for (const area of data.waterAreas) {
+  for (const { area, level } of levels) {
     // Every ring is an outer bank; separate rings never act as holes here.
     area.rings.forEach((ring, ringIndex) => {
       const pts = projectRing(ring).slice(0, -1); // drop closing point for Shape
+      if (pts.length < 3) return;
       const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
       const geo = new THREE.ShapeGeometry(shape);
       geo.rotateX(-Math.PI / 2);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.name = ringIndex === 0 ? `water:${area.id}` : `water:${area.id}#${ringIndex}`;
-      mesh.position.y = WATER_Y;
+      mesh.position.y = level + WATER_SURFACE_OFFSET;
       mesh.receiveShadow = true;
       group.add(mesh);
     });
   }
   const streamMat = new THREE.LineBasicMaterial({ color: '#4d86b5' });
   for (const stream of data.streams) {
-    const pts = projectRing(stream.line).map(([x, z]) => new THREE.Vector3(x, 0.25, z));
+    const pts = projectRing(stream.line).map(
+      ([x, z]) => new THREE.Vector3(x, terrain.heightAt(x, z) + STREAM_Y, z),
+    );
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), streamMat);
     line.name = `stream:${stream.id}`;
     group.add(line);
@@ -70,8 +64,8 @@ function buildWater(data: VillageData): THREE.Group {
 }
 
 // One ribbon per road: vertices are offset from the centreline by half the
-// road width along the averaged normal of adjacent segments.
-function buildRoads(data: VillageData): THREE.Mesh {
+// road width along the averaged normal of adjacent segments and draped on the terrain.
+function buildRoads(data: VillageData, terrain: Terrain): THREE.Mesh {
   const positions: number[] = [];
   for (const road of data.roads) {
     const pts: Point[] = projectRing(road.line);
@@ -101,15 +95,20 @@ function buildRoads(data: VillageData): THREE.Mesh {
       const scale = half / Math.max(nx * n1[0] + nz * n1[1], 0.35);
       offsets.push([nx * scale, nz * scale]);
     }
+    const at = (x: number, z: number): [number, number, number] => [
+      x,
+      terrain.heightAt(x, z) + ROAD_Y,
+      z,
+    ];
     for (let i = 0; i < pts.length - 1; i++) {
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[i + 1];
       const [ox0, oz0] = offsets[i];
       const [ox1, oz1] = offsets[i + 1];
-      const a = [x0 + ox0, ROAD_Y, z0 + oz0];
-      const b = [x0 - ox0, ROAD_Y, z0 - oz0];
-      const c = [x1 + ox1, ROAD_Y, z1 + oz1];
-      const d = [x1 - ox1, ROAD_Y, z1 - oz1];
+      const a = at(x0 + ox0, z0 + oz0);
+      const b = at(x0 - ox0, z0 - oz0);
+      const c = at(x1 + ox1, z1 + oz1);
+      const d = at(x1 - ox1, z1 - oz1);
       positions.push(...a, ...b, ...c, ...b, ...d, ...c);
     }
   }
@@ -141,14 +140,27 @@ function mergedMesh(name: string, positions: Float32Array, colors: Float32Array)
   return mesh;
 }
 
-export function buildVillage(data: VillageData): VillageModel {
+function raise(soup: TriangleSoup, dy: number): void {
+  for (let i = 1; i < soup.positions.length; i += 3) soup.positions[i] += dy;
+}
+
+function lowestGround(terrain: Terrain, points: Point[]): number {
+  let min = Infinity;
+  for (const [x, z] of points) min = Math.min(min, terrain.heightAt(x, z));
+  return min;
+}
+
+export function buildVillage(data: VillageData, terrain: Terrain): VillageModel {
   const group = new THREE.Group();
   group.name = 'village';
-  group.add(buildGround());
 
-  const water = buildWater(data);
+  const waterLevels = computeWaterLevels(terrain, data.waterAreas);
+  group.add(buildGround(terrain, waterLevels));
+  group.add(buildContours(terrain, waterLevels));
+
+  const water = buildWater(waterLevels, terrain, data);
   group.add(water);
-  group.add(buildRoads(data));
+  group.add(buildRoads(data, terrain));
 
   const buildings: BuildingData[] = [];
   const wallParts: { positions: number[]; colors: number[] }[] = [];
@@ -161,6 +173,9 @@ export function buildVillage(data: VillageData): VillageModel {
       if (churchData) continue;
       churchData = b;
       const church = buildChurch(footprint);
+      // Sit the whole church on the lowest footprint corner so the slope
+      // never leaves a gap under the tower or the nave.
+      church.position.y = lowestGround(terrain, footprint) - 0.5;
       church.userData.building = b;
       church.traverse((o) => {
         o.userData.building = b;
@@ -171,6 +186,9 @@ export function buildVillage(data: VillageData): VillageModel {
     if (footprint.length < 3) continue;
     const style = houseStyle(b.id, polygonArea(footprint));
     const parts = buildHouseParts(footprint, style);
+    const baseY = lowestGround(terrain, footprint) - FOUNDATION_DEPTH;
+    raise(parts.walls, baseY);
+    raise(parts.roof, baseY);
     buildings.push(b);
     wallParts.push(parts.walls);
     roofParts.push(parts.roof);
@@ -210,6 +228,8 @@ export function buildVillage(data: VillageData): VillageModel {
     buildings,
     wallRanges: mergedWalls.ranges,
     roofRanges: mergedRoofs.ranges,
+    terrain,
+    waterLevels,
     resolvePick,
   };
 }

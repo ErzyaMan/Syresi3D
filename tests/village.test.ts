@@ -1,11 +1,15 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
+import { createTerrain, type TerrainData } from '../src/geo/terrain.ts';
+import { projectRing } from '../src/geo/project.ts';
 import { buildVillage } from '../src/model/village.ts';
 import type { BuildingData, VillageData } from '../src/model/types.ts';
 import village from '../src/data/village.json';
+import terrainJson from '../src/data/terrain.json';
 
 const data = village as unknown as VillageData;
-const model = buildVillage(data);
+const terrain = createTerrain(terrainJson as unknown as TerrainData);
+const model = buildVillage(data, terrain);
 const houseCount = data.buildings.filter((b: BuildingData) => b.kind !== 'church').length;
 
 function findByPrefix(root: THREE.Object3D, prefix: string): THREE.Object3D[] {
@@ -62,6 +66,42 @@ describe('buildVillage', () => {
       maxSpan = Math.max(maxSpan, box.max.x - box.min.x, box.max.z - box.min.z);
     }
     expect(maxSpan).toBeGreaterThan(500);
+  });
+
+  it('stands every building on the real terrain and puts water at its own level', () => {
+    const ground = model.group.getObjectByName('ground') as THREE.Mesh;
+    ground.geometry.computeBoundingBox();
+    const groundBox = ground.geometry.boundingBox!;
+    expect(groundBox.max.y - groundBox.min.y).toBeGreaterThan(60);
+
+    // Merged house meshes are lifted from sea level onto the terrain.
+    model.walls.geometry.computeBoundingBox();
+    expect(model.walls.geometry.boundingBox!.min.y).toBeGreaterThan(70);
+
+    // The church sits on the lowest corner of its footprint.
+    const churchData = data.buildings.find((b) => b.kind === 'church')!;
+    const churchFootprint = projectRing(churchData.ring).slice(0, -1);
+    const lowest = Math.min(...churchFootprint.map(([x, z]) => terrain.heightAt(x, z)));
+    expect(model.church!.position.y).toBeCloseTo(lowest - 0.5, 6);
+    expect(model.church!.position.y).toBeGreaterThan(70);
+
+    // Water surfaces sit on their computed elevations, the Sura well below the village.
+    expect(model.waterLevels.length).toBeGreaterThanOrEqual(15);
+    for (const { area, level } of model.waterLevels) {
+      const mesh = model.group.getObjectByName(`water:${area.id}`) as THREE.Mesh | undefined;
+      if (!mesh) continue;
+      expect(mesh.position.y).toBeCloseTo(level + 0.08, 6);
+    }
+    const sura = model.waterLevels.find((w) => w.area.id === 'relation/3471037')!;
+    expect(sura.level).toBeLessThan(79);
+    const suraMesh = model.group.getObjectByName('water:relation/3471037') as THREE.Mesh;
+    expect(suraMesh.position.y).toBeLessThan(78);
+
+    // Roads follow the terrain: their vertices are spread over the village heights, not on y=0.
+    const roads = model.group.getObjectByName('roads') as THREE.Mesh;
+    roads.geometry.computeBoundingBox();
+    expect(roads.geometry.boundingBox!.max.y).toBeGreaterThan(90);
+    expect(roads.geometry.boundingBox!.min.y).toBeGreaterThan(70);
   });
 
   it('has finite geometry everywhere', () => {
