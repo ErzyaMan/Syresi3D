@@ -1,13 +1,14 @@
 {
-  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750. Local metres: x east, z south; rings are open.",
   "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
+    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 }
   ],
-  "count": 77,
+  "count": 89,
   "buildings": [
     {
       "id": "x-barn-0256n",
@@ -701,6 +702,114 @@
       "eaveHeight": 2.6,
       "roofPitch": 0.34,
       "ring": [[651.5, 559.5], [659.5, 557.5], [665.5, 569.5], [662.5, 576.0], [652.5, 571.0]]
+    },
+    {
+      "id": "x-barn-548-450",
+      "kind": "barn",
+      "roofColor": "#b6c2c8",
+      "wallColor": "#9ea7aa",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.3,
+      "ring": [[544.0, 442.5], [554.0, 440.0], [557.0, 448.0], [555.0, 459.0], [547.0, 461.5], [544.8, 452.0]]
+    },
+    {
+      "id": "x-annex-0209e",
+      "kind": "barn",
+      "roofColor": "#93675a",
+      "wallColor": "#a28f80",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.34,
+      "ring": [[567.0, 453.0], [577.0, 451.0], [580.5, 460.0], [573.0, 467.5], [567.5, 462.0], [568.5, 458.0]]
+    },
+    {
+      "id": "x-barn-0208e",
+      "kind": "barn",
+      "roofColor": "#a35c50",
+      "wallColor": "#ad9484",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.36,
+      "ring": [[598.5, 466.0], [609.5, 468.0], [611.5, 474.5], [608.0, 477.0], [603.0, 477.2], [598.8, 474.0], [598.5, 470.0]]
+    },
+    {
+      "id": "x-barn-588-486",
+      "kind": "barn",
+      "roofColor": "#6f7476",
+      "wallColor": "#898b88",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.32,
+      "ring": [[578.5, 482.0], [595.0, 485.0], [593.5, 492.0], [577.5, 490.5]]
+    },
+    {
+      "id": "x-barn-595-495",
+      "kind": "barn",
+      "roofColor": "#8e5c51",
+      "wallColor": "#a08a7b",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.32,
+      "ring": [[589.0, 492.5], [599.0, 491.5], [603.0, 497.5], [592.0, 501.0]]
+    },
+    {
+      "id": "x-shed-600-501",
+      "kind": "shed",
+      "roofColor": "#8d9aa4",
+      "wallColor": "#959a9d",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[596.5, 497.5], [603.5, 498.0], [604.5, 504.0], [597.0, 504.5]]
+    },
+    {
+      "id": "x-barn-594-508",
+      "kind": "barn",
+      "roofColor": "#8f5b50",
+      "wallColor": "#a18b7c",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.32,
+      "ring": [[589.5, 506.0], [598.5, 506.0], [600.0, 512.5], [591.0, 514.0]]
+    },
+    {
+      "id": "x-barn-570-505",
+      "kind": "shed",
+      "roofColor": "#8a7164",
+      "wallColor": "#9a8e80",
+      "eaveHeight": 2.2,
+      "roofPitch": 0.28,
+      "ring": [[565.0, 502.0], [572.0, 500.5], [575.0, 506.0], [568.0, 509.0]]
+    },
+    {
+      "id": "x-shed-548-673",
+      "kind": "shed",
+      "roofColor": "#87695d",
+      "wallColor": "#9a8b7e",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.3,
+      "ring": [[541.0, 671.0], [553.0, 668.0], [556.0, 675.0], [545.0, 680.0]]
+    },
+    {
+      "id": "x-annex-0199e",
+      "kind": "barn",
+      "roofColor": "#aeb9bb",
+      "wallColor": "#959e9f",
+      "eaveHeight": 2.8,
+      "roofPitch": 0.3,
+      "ring": [[564.0, 705.0], [571.0, 707.5], [573.5, 720.0], [569.5, 727.5], [564.5, 723.0], [564.0, 714.0]]
+    },
+    {
+      "id": "x-barn-461-723",
+      "kind": "barn",
+      "roofColor": "#a05c50",
+      "wallColor": "#ab9383",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.34,
+      "ring": [[453.5, 715.0], [460.0, 711.5], [464.5, 717.5], [464.5, 724.0], [471.0, 731.0], [466.0, 734.5], [458.0, 732.0], [455.0, 723.0]]
+    },
+    {
+      "id": "x-barn-497-743",
+      "kind": "barn",
+      "roofColor": "#a7aeb0",
+      "wallColor": "#959b9b",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.3,
+      "ring": [[487.0, 736.5], [499.0, 735.0], [510.0, 744.5], [507.5, 749.8], [502.0, 745.0], [495.0, 738.5]]
     }
   ]
 }

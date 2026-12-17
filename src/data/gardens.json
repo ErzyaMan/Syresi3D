@@ -1,14 +1,15 @@
 {
-  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750. Local metres: x east, z south; rings are open.",
   "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
+    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 }
   ],
-  "count": 30,
-  "kinds": { "allotment": 12, "tilled": 14, "rough": 4 },
+  "count": 32,
+  "kinds": { "allotment": 13, "tilled": 15, "rough": 4 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -159,6 +160,16 @@
       "id": "g-se-west-rough",
       "kind": "rough",
       "ring": [[600, 705], [625, 700], [650, 715], [660, 750], [600, 750]]
+    },
+    {
+      "id": "g-s-east-tilled",
+      "kind": "tilled",
+      "ring": [[563, 612], [596, 609], [600, 636], [585, 640], [565, 638], [558, 628]]
+    },
+    {
+      "id": "g-s-east-allotment",
+      "kind": "allotment",
+      "ring": [[560, 642], [586, 641], [600, 645], [600, 690], [562, 692], [548, 672], [550, 655]]
     }
   ]
 }
