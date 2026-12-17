@@ -7,6 +7,19 @@
   </head>
   <body>
     <div id="app"></div>
+    <header class="hud">
+      <h1>Сыреси · 3D</h1>
+      <p class="subtitle">Порецкий район Чувашии · левый берег Суры</p>
+      <p class="hint">Вращайте мышью · колесо — масштаб · клик по дому — подробнее</p>
+    </header>
+    <nav class="views" aria-label="Ракурсы">
+      <button type="button" data-view="village">Село</button>
+      <button type="button" data-view="sura">Сура</button>
+    </nav>
+    <aside id="card" hidden></aside>
+    <footer class="attribution">
+      © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a>
+    </footer>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

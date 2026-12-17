@@ -1,5 +1,188 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2a33;
+  --muted: #4b5c68;
+  --panel: rgba(255, 255, 255, 0.86);
+  --panel-border: rgba(29, 42, 51, 0.14);
+  --accent: #2c5f7c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 html,
 body {
   margin: 0;
   height: 100%;
+  overflow: hidden;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  background: #cfe0ee;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+#app canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.hud {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 6px 20px rgba(20, 40, 55, 0.12);
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+
+.hud h1 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+}
+
+.hud .subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.hud .hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#card {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  width: min(320px, calc(100vw - 32px));
+  padding: 14px 16px 16px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 8px 24px rgba(20, 40, 55, 0.18);
+  backdrop-filter: blur(8px);
+}
+
+#card h2 {
+  margin: 0 28px 6px 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+#card .meta {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+#card .close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#card .close:hover {
+  background: rgba(29, 42, 51, 0.08);
+  color: var(--ink);
+}
+
+.views {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  display: flex;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 6px 20px rgba(20, 40, 55, 0.12);
+  backdrop-filter: blur(6px);
+}
+
+.views button {
+  border: 0;
+  border-radius: 7px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.views button:hover {
+  background: rgba(44, 95, 124, 0.12);
+  color: var(--accent);
+}
+
+.attribution {
+  position: fixed;
+  right: 10px;
+  bottom: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.attribution a {
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  .hud {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    padding: 10px 12px;
+  }
+
+  .hud h1 {
+    font-size: 19px;
+  }
+
+  .hud .hint {
+    display: none;
+  }
+
+  #card {
+    top: auto;
+    right: 10px;
+    left: 10px;
+    bottom: 36px;
+    width: auto;
+  }
+
+  .attribution {
+    right: 8px;
+    bottom: 6px;
+  }
 }
