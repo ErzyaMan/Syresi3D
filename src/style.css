@@ -409,6 +409,240 @@ body:not(.touch) #touch-controls {
   color: var(--accent);
 }
 
+body.note-mode #app canvas {
+  cursor: crosshair;
+}
+
+#notes {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 5;
+  width: min(340px, calc(100vw - 32px));
+  max-height: calc(100vh - 112px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px 12px;
+  border-radius: 12px;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  box-shadow: 0 8px 24px rgba(20, 40, 55, 0.18);
+  backdrop-filter: blur(8px);
+  overflow: hidden;
+}
+
+#notes[hidden] {
+  display: none;
+}
+
+.notes-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.notes-head h2 {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.notes-head .close {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.notes-head .close:hover {
+  background: rgba(29, 42, 51, 0.08);
+  color: var(--ink);
+}
+
+.notes-hint {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.notes-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 9px;
+  background: rgba(255, 244, 214, 0.75);
+  border: 1px solid rgba(196, 150, 40, 0.35);
+}
+
+.notes-form[hidden] {
+  display: none;
+}
+
+.notes-at {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.notes-form textarea {
+  width: 100%;
+  resize: vertical;
+  padding: 6px 8px;
+  border-radius: 7px;
+  border: 1px solid var(--panel-border);
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.notes-form-row {
+  display: flex;
+  gap: 6px;
+}
+
+.notes-form-row button,
+.notes-foot button {
+  border: 0;
+  border-radius: 7px;
+  padding: 5px 10px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  background: rgba(44, 95, 124, 0.14);
+  color: var(--accent);
+}
+
+.notes-form-row button[type='submit'] {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.notes-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.notes-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.65);
+  border: 1px solid var(--panel-border);
+}
+
+.note-badge {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: #ff2d7a;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.note-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.note-text {
+  font-size: 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.note-remove {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.note-remove:hover {
+  background: rgba(29, 42, 51, 0.08);
+  color: var(--ink);
+}
+
+.notes-empty {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.notes-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--panel-border);
+}
+
+.notes-status {
+  flex: 1 1 100%;
+  font-size: 11px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.notes-labels {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.note-label {
+  position: absolute;
+  display: none;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  border-radius: 50%;
+  background: #ff2d7a;
+  border: 2px solid #fff;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+  box-shadow: 0 2px 6px rgba(20, 20, 40, 0.35);
+}
+
 @media (max-width: 600px) {
   .hud {
     top: 10px;

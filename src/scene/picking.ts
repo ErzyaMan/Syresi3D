@@ -25,6 +25,7 @@ export function attachPicking(
   viewer: Viewer,
   model: VillageModel,
   onPick: (b: BuildingData | null) => void,
+  enabled?: () => boolean,
 ): void {
   const el = viewer.renderer.domElement;
   const raycaster = new THREE.Raycaster();
@@ -35,7 +36,7 @@ export function attachPicking(
   let multiTouch = false;
 
   el.addEventListener('pointerdown', (e) => {
-    if (viewer.walking) return;
+    if (viewer.walking || (enabled && !enabled())) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const sample: PointerSample = { x: e.clientX, y: e.clientY, time: performance.now() };
     active.set(e.pointerId, sample);
@@ -50,7 +51,7 @@ export function attachPicking(
 
   el.addEventListener('pointerup', (e) => {
     active.delete(e.pointerId);
-    if (viewer.walking) {
+    if (viewer.walking || (enabled && !enabled())) {
       down = null;
       if (active.size === 0) multiTouch = false;
       return;

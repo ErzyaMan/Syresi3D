@@ -34,6 +34,7 @@ import {
 import { createViewer, frameVillage, setView, type ViewName } from './scene/createScene';
 import { attachPicking } from './scene/picking';
 import { createCard } from './ui/card';
+import { createNotes } from './ui/notes';
 import { createLabels, type LabelData } from './scene/labels';
 import { createWalkWorld } from './game/world';
 import { createWalkMode } from './game/walk';
@@ -79,7 +80,13 @@ const framePoints = data.buildings
 frameVillage(viewer, framePoints);
 
 const card = createCard(document.getElementById('card')!);
-attachPicking(viewer, model, (b) => (b ? card.show(b) : card.hide()));
+const notes = createNotes(viewer, model);
+attachPicking(viewer, model, (b) => (b ? card.show(b) : card.hide()), () => !notes.active);
+const noteButton = document.querySelector<HTMLButtonElement>('[data-mode="note"]');
+const syncNoteButton = (): void => {
+  noteButton?.classList.toggle('active', notes.active);
+  noteButton?.setAttribute('aria-pressed', String(notes.active));
+};
 
 const labels = createLabels(document.body, labelsJson as unknown as LabelData, terrain, [
   model.walls,
@@ -152,4 +159,27 @@ window.addEventListener('keydown', (e) => {
   if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
   const key = e.key.toLowerCase();
   if (key === 'g' || key === 'п') toggleWalk();
+});
+
+const toggleNotes = (): void => {
+  if (!notes.active && walk.active) {
+    walk.setActive(false);
+    syncWalkButton();
+  }
+  notes.toggle();
+  syncNoteButton();
+  if (notes.active) card.hide();
+};
+if (noteButton) {
+  noteButton.addEventListener('click', () => {
+    toggleNotes();
+    noteButton.blur();
+  });
+  syncNoteButton();
+}
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  const key = e.key.toLowerCase();
+  if (key === 'n' || key === 'т') toggleNotes();
 });
