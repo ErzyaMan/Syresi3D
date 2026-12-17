@@ -3,6 +3,8 @@ import { polygonArea } from '../geo/geometry.ts';
 import { project, projectRing } from '../geo/project.ts';
 import type { Terrain } from '../geo/terrain.ts';
 import { buildChurch } from './church.ts';
+import { buildFences, type FenceData } from './fences.ts';
+import { buildLanduse, type LanduseData } from './landuse.ts';
 import {
   buildContours,
   buildGround,
@@ -12,7 +14,8 @@ import {
 } from './ground.ts';
 import { buildHouseParts } from './house.ts';
 import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
-import { houseStyle, roadWidth } from './style.ts';
+import { houseStyle, roadSurfaceColor, roadWidth } from './style.ts';
+import { buildTracks, type TrackData, type TrackLine } from './tracks.ts';
 import { buildTrees, type TreeData } from './trees.ts';
 import type { BuildingData, Point, VillageData } from './types.ts';
 
@@ -20,12 +23,38 @@ export const ROAD_Y = 0.25; // metres above the sampled terrain surface
 export const STREAM_Y = 0.5;
 export const FOUNDATION_DEPTH = 0.35; // houses are embedded this deep into the slope
 
+export interface RoofData {
+  source: string;
+  colors: Record<string, string>; // OSM building id -> "#rrggbb" measured on satellite
+}
+
+export interface RoadWidthData {
+  source: string;
+  widths: Record<string, number>; // OSM road id -> width in metres measured on satellite
+}
+
+export interface RoadSurfaceData {
+  source: string;
+  surfaces: Record<string, string>; // OSM road id -> asphalt | gravel | grass | dirt
+}
+
+// Satellite-derived details layered on top of OSM geometry.
+export interface VillageDetails {
+  roofs?: RoofData;
+  roadWidths?: RoadWidthData;
+  roadSurfaces?: RoadSurfaceData;
+  tracks?: TrackData;
+  fences?: FenceData;
+  landuse?: LanduseData;
+}
+
 export interface VillageModel {
   group: THREE.Group;
   walls: THREE.Mesh;
   roofs: THREE.Mesh;
   church: THREE.Group | null;
   trees: THREE.Group | null;
+  fences: THREE.InstancedMesh | null;
   buildings: BuildingData[]; // houses only, in merge order
   wallRanges: FaceRange[];
   roofRanges: FaceRange[];
@@ -67,12 +96,27 @@ function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): 
 
 // One ribbon per road: vertices are offset from the centreline by half the
 // road width along the averaged normal of adjacent segments and draped on the terrain.
-function buildRoads(data: VillageData, terrain: Terrain): THREE.Mesh {
+// Vertex colours carry the road surface (asphalt / gravel / grass / dirt).
+function buildRoads(
+  data: VillageData,
+  terrain: Terrain,
+  widths?: Record<string, number>,
+  surfaces?: Record<string, string>,
+  tracks?: TrackData,
+): THREE.Mesh {
   const positions: number[] = [];
+  const colors: number[] = [];
+  const hidden = new Set(tracks?.hidden ?? []);
+  const fixes = tracks?.fixes ?? {};
+  const rgb = new THREE.Color();
   for (const road of data.roads) {
-    const pts: Point[] = projectRing(road.line);
+    const key = String(road.id);
+    if (hidden.has(key)) continue;
+    const fixed: TrackLine | undefined = fixes[key];
+    const pts: Point[] = fixed ? fixed.map(([x, z]) => [x, z] as Point) : projectRing(road.line);
     if (pts.length < 2) continue;
-    const half = roadWidth(road.highway) / 2;
+    const half = roadWidth(road.highway, widths?.[key]) / 2;
+    rgb.set(roadSurfaceColor(road.highway, surfaces?.[key]));
     const normals: Point[] = [];
     for (let i = 0; i < pts.length - 1; i++) {
       const dx = pts[i + 1][0] - pts[i][0];
@@ -112,13 +156,15 @@ function buildRoads(data: VillageData, terrain: Terrain): THREE.Mesh {
       const c = at(x1 + ox1, z1 + oz1);
       const d = at(x1 - ox1, z1 - oz1);
       positions.push(...a, ...b, ...c, ...b, ...d, ...c);
+      for (let k = 0; k < 6; k++) colors.push(rgb.r, rgb.g, rgb.b);
     }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
   const mesh = new THREE.Mesh(
     geo,
-    new THREE.MeshBasicMaterial({ color: '#b6b0a4', side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }),
   );
   mesh.name = 'roads';
   return mesh;
@@ -152,17 +198,36 @@ function lowestGround(terrain: Terrain, points: Point[]): number {
   return min;
 }
 
-export function buildVillage(data: VillageData, terrain: Terrain, trees?: TreeData): VillageModel {
+export function buildVillage(
+  data: VillageData,
+  terrain: Terrain,
+  trees?: TreeData,
+  details?: VillageDetails,
+): VillageModel {
   const group = new THREE.Group();
   group.name = 'village';
 
   const waterLevels = computeWaterLevels(terrain, data.waterAreas);
   group.add(buildGround(terrain, waterLevels));
+  if (details?.landuse && details.landuse.areas.length > 0) {
+    group.add(buildLanduse(details.landuse, terrain));
+  }
   group.add(buildContours(terrain, waterLevels));
 
   const water = buildWater(waterLevels, terrain, data);
   group.add(water);
-  group.add(buildRoads(data, terrain));
+  group.add(
+    buildRoads(
+      data,
+      terrain,
+      details?.roadWidths?.widths,
+      details?.roadSurfaces?.surfaces,
+      details?.tracks,
+    ),
+  );
+  if (details?.tracks && details.tracks.tracks.length > 0) {
+    group.add(buildTracks(details.tracks, terrain));
+  }
 
   const buildings: BuildingData[] = [];
   const wallParts: { positions: number[]; colors: number[] }[] = [];
@@ -186,7 +251,7 @@ export function buildVillage(data: VillageData, terrain: Terrain, trees?: TreeDa
       continue;
     }
     if (footprint.length < 3) continue;
-    const style = houseStyle(b.id, polygonArea(footprint));
+    const style = houseStyle(b.id, polygonArea(footprint), details?.roofs?.colors?.[String(b.id)]);
     const parts = buildHouseParts(footprint, style);
     const baseY = lowestGround(terrain, footprint) - FOUNDATION_DEPTH;
     raise(parts.walls, baseY);
@@ -201,6 +266,12 @@ export function buildVillage(data: VillageData, terrain: Terrain, trees?: TreeDa
   const walls = mergedMesh('walls', mergedWalls.positions, mergedWalls.colors);
   const roofs = mergedMesh('roofs', mergedRoofs.positions, mergedRoofs.colors);
   group.add(walls, roofs);
+
+  let fenceMesh: THREE.InstancedMesh | null = null;
+  if (details?.fences && details.fences.segments.length > 0) {
+    fenceMesh = buildFences(details.fences, terrain);
+    group.add(fenceMesh);
+  }
 
   let treeGroup: THREE.Group | null = null;
   if (trees && trees.trees.length > 0) {
@@ -234,6 +305,7 @@ export function buildVillage(data: VillageData, terrain: Terrain, trees?: TreeDa
     roofs,
     church,
     trees: treeGroup,
+    fences: fenceMesh,
     buildings,
     wallRanges: mergedWalls.ranges,
     roofRanges: mergedRoofs.ranges,

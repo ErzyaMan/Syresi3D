@@ -3,11 +3,24 @@ import * as THREE from 'three';
 import villageJson from './data/village.json';
 import terrainJson from './data/terrain.json';
 import treesJson from './data/trees.json';
+import roofsJson from './data/roofs.json';
+import roadsJson from './data/roads.json';
+import fencesJson from './data/fences.json';
+import landuseJson from './data/landuse.json';
+import tracksJson from './data/tracks.json';
 import { projectRing } from './geo/project';
 import { createTerrain, type TerrainData } from './geo/terrain';
+import type { FenceData } from './model/fences';
+import type { LanduseData } from './model/landuse';
+import type { TrackData } from './model/tracks';
 import type { TreeData } from './model/trees';
 import type { VillageData } from './model/types';
-import { buildVillage } from './model/village';
+import {
+  buildVillage,
+  type RoadSurfaceData,
+  type RoadWidthData,
+  type RoofData,
+} from './model/village';
 import { createViewer, frameVillage, setView, type ViewName } from './scene/createScene';
 import { attachPicking } from './scene/picking';
 import { createCard } from './ui/card';
@@ -16,7 +29,15 @@ const data = villageJson as unknown as VillageData;
 const terrain = createTerrain(terrainJson as unknown as TerrainData);
 const viewer = createViewer(document.getElementById('app')!);
 const trees = treesJson as unknown as TreeData;
-const model = buildVillage(data, terrain, trees);
+const details = {
+  roofs: roofsJson as unknown as RoofData,
+  roadWidths: roadsJson as unknown as RoadWidthData,
+  roadSurfaces: roadsJson as unknown as RoadSurfaceData,
+  tracks: tracksJson as unknown as TrackData,
+  fences: fencesJson as unknown as FenceData,
+  landuse: landuseJson as unknown as LanduseData,
+};
+const model = buildVillage(data, terrain, trees, details);
 viewer.scene.add(model.group);
 
 // The start view frames the village itself (inside the official boundary box);
