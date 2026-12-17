@@ -1,0 +1,38 @@
+{
+  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); vegetable beds, ploughed plots and garden belts behind houses. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "count": 6,
+  "kinds": { "allotment": 2, "tilled": 3, "rough": 1 },
+  "areas": [
+    {
+      "id": "g-nw-allotment",
+      "kind": "allotment",
+      "ring": [[300, 150], [398, 150], [395, 166], [380, 174], [388, 184], [404, 197], [416, 204], [414, 230], [421, 256], [419, 264], [396, 262], [374, 268], [350, 266], [326, 272], [300, 269]]
+    },
+    {
+      "id": "g-tilled-1",
+      "kind": "tilled",
+      "ring": [[329, 216], [341, 213], [346, 225], [334, 229]]
+    },
+    {
+      "id": "g-tilled-2",
+      "kind": "tilled",
+      "ring": [[342, 214], [352, 212], [357, 223], [347, 226]]
+    },
+    {
+      "id": "g-tilled-3",
+      "kind": "tilled",
+      "ring": [[373.3, 247.5], [387.5, 250], [383.3, 265], [370.8, 260]]
+    },
+    {
+      "id": "g-rough-se",
+      "kind": "rough",
+      "ring": [[440, 262], [455, 256], [470, 262], [470, 288], [455, 292], [443, 285], [438, 272]]
+    },
+    {
+      "id": "g-school-orchard",
+      "kind": "allotment",
+      "ring": [[552, 366], [576, 363], [590, 374], [588, 392], [575, 398], [562, 395], [556, 386], [552, 376]]
+    }
+  ]
+}

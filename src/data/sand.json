@@ -1,0 +1,7 @@
+{
+  "source": "Yandex satellite z19. No sandy beaches, spits or gully banks fall inside the pilot square x 300..600, z 150..450 (they lie along the Sura outside it); the layer is rendered by the same patch builder and is filled by the floodplain squares.",
+  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "count": 0,
+  "kinds": {},
+  "areas": []
+}

@@ -9,10 +9,17 @@ import fencesJson from './data/fences.json';
 import landuseJson from './data/landuse.json';
 import tracksJson from './data/tracks.json';
 import labelsJson from './data/labels.json';
+import extraBuildingsJson from './data/extra-buildings.json';
+import greenhousesJson from './data/greenhouses.json';
+import gardensJson from './data/gardens.json';
+import yardsJson from './data/yards.json';
+import sandJson from './data/sand.json';
 import { projectRing } from './geo/project';
 import { createTerrain, type TerrainData } from './geo/terrain';
 import type { FenceData } from './model/fences';
+import type { ExtraBuildingData, GreenhouseData } from './model/extras';
 import type { LanduseData } from './model/landuse';
+import type { PatchData } from './model/patches';
 import type { TrackData } from './model/tracks';
 import type { TreeData } from './model/trees';
 import type { VillageData } from './model/types';
@@ -40,6 +47,11 @@ const details = {
   tracks: tracksJson as unknown as TrackData,
   fences: fencesJson as unknown as FenceData,
   landuse: landuseJson as unknown as LanduseData,
+  extraBuildings: extraBuildingsJson as unknown as ExtraBuildingData,
+  greenhouses: greenhousesJson as unknown as GreenhouseData,
+  gardens: gardensJson as unknown as PatchData,
+  yards: yardsJson as unknown as PatchData,
+  sand: sandJson as unknown as PatchData,
 };
 const model = buildVillage(data, terrain, trees, details);
 viewer.scene.add(model.group);
@@ -51,6 +63,8 @@ const walkWorld = createWalkWorld({
   tracks: details.tracks,
   fences: details.fences,
   trees: trees.trees,
+  extraBuildings: details.extraBuildings,
+  greenhouses: details.greenhouses,
 });
 
 // The start view frames the village itself (inside the official boundary box);
@@ -69,6 +83,7 @@ const labels = createLabels(document.body, labelsJson as unknown as LabelData, t
   model.walls,
   model.roofs,
   ...(model.church ? [model.church] : []),
+  ...(model.extras ? [model.extras] : []),
 ]);
 viewer.onFrame.push((v) => labels.update(v));
 const labelsButton = document.querySelector<HTMLButtonElement>('[data-layer="labels"]');

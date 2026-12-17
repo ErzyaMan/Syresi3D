@@ -1,0 +1,34 @@
+{
+  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); pale translucent or white-roofed greenhouses in yards. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "count": 3,
+  "greenhouses": [
+    {
+      "id": "gh-film-421",
+      "kind": "film",
+      "roofColor": "#dfeef0",
+      "wallColor": "#cdd8d6",
+      "height": 2.3,
+      "note": "bright white-blue patch with a film ridge; probable film tunnel greenhouse",
+      "ring": [[472.3, 418.5], [479.0, 412.2], [484.2, 422.6], [478.8, 426.8], [474.0, 425.2]]
+    },
+    {
+      "id": "gh-long-white",
+      "kind": "polycarbonate",
+      "roofColor": "#eef2f3",
+      "wallColor": "#d5dadb",
+      "height": 2.4,
+      "note": "long bright white roof with a dark blue edge; probable polycarbonate greenhouse or garage",
+      "ring": [[577.4, 261.3], [588.2, 257.9], [589.0, 260.6], [578.2, 264.0]]
+    },
+    {
+      "id": "gh-small-413",
+      "kind": "film",
+      "roofColor": "#e6eeea",
+      "wallColor": "#cfd6d0",
+      "height": 1.9,
+      "note": "small pale patch in the yard north-west of house 1175000205",
+      "ring": [[571.8, 412.3], [575.3, 411.2], [576.5, 414.2], [572.9, 415.4]]
+    }
+  ]
+}

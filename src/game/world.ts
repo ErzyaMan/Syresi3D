@@ -8,6 +8,7 @@ import type { BuildingData, Point, VillageData } from '../model/types.ts';
 import { ROAD_Y, type RoadWidthData } from '../model/village.ts';
 import { roadWidth } from '../model/style.ts';
 import type { FenceData } from '../model/fences.ts';
+import type { ExtraBuildingData, GreenhouseData } from '../model/extras.ts';
 
 export { ROAD_Y };
 export const TRACK_Y = 0.22; // matches buildTracks lift in src/model/village.ts
@@ -21,6 +22,8 @@ export interface WalkWorldInput {
   tracks?: TrackData;
   fences?: FenceData;
   trees?: TreeTuple[];
+  extraBuildings?: ExtraBuildingData;
+  greenhouses?: GreenhouseData;
 }
 
 export interface WalkWorld {
@@ -221,6 +224,17 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
   for (const b of village.buildings as BuildingData[]) {
     const projected = projectRing(b.ring);
     const ring = projected.slice(0, -1);
+    if (ring.length < 3) continue;
+    const poly = makePoly(ring);
+    const index = polys.length;
+    polys.push(poly);
+    insertGrid(buildingGrid, index, poly.minX, poly.maxX, poly.minZ, poly.maxZ);
+  }
+  // Satellite-traced outbuildings and greenhouses also block the walker.
+  for (const ring of [
+    ...(input.extraBuildings?.buildings ?? []).map((b) => b.ring),
+    ...(input.greenhouses?.greenhouses ?? []).map((g) => g.ring),
+  ]) {
     if (ring.length < 3) continue;
     const poly = makePoly(ring);
     const index = polys.length;

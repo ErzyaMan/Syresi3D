@@ -1,0 +1,18 @@
+{
+  "source": "Yandex satellite z19 (pilot square x 300..600, z 150..450); trampled earth drives and forecourts between houses and garages. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "count": 2,
+  "kinds": { "earth": 2 },
+  "areas": [
+    {
+      "id": "y-0240-drive",
+      "kind": "earth",
+      "ring": [[541.0, 255.5], [551.0, 256.0], [552.5, 269.5], [545.5, 272.0], [541.0, 266.0]]
+    },
+    {
+      "id": "y-0240e-front",
+      "kind": "earth",
+      "ring": [[561.5, 264.2], [571.2, 263.2], [572.8, 268.0], [570.5, 271.0], [562.2, 268.5]]
+    }
+  ]
+}

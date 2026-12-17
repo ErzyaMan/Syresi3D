@@ -3,18 +3,20 @@ import { polygonArea } from '../geo/geometry.ts';
 import { project, projectRing } from '../geo/project.ts';
 import type { Terrain } from '../geo/terrain.ts';
 import { buildChurch } from './church.ts';
+import { buildExtras, type ExtraBuildingData, type GreenhouseData } from './extras.ts';
 import { buildFences, type FenceData } from './fences.ts';
+import { FOUNDATION_DEPTH, FLOOR_LIFT, footprintGroundRange } from './foundation.ts';
 import { buildLanduse, type LanduseData } from './landuse.ts';
 import {
   buildContours,
   buildGround,
   computeWaterLevels,
-  pointInRing,
   WATER_SURFACE_OFFSET,
   type WaterLevel,
 } from './ground.ts';
 import { buildHouseParts } from './house.ts';
 import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
+import { buildPatches, type PatchData } from './patches.ts';
 import { houseStyle, ROAD_SURFACE_COLORS, roadSurface, roadSurfaceColor, roadWidth } from './style.ts';
 import { appendRibbon, buildTracks, lerpColor, type TrackData, type TrackLine } from './tracks.ts';
 import { buildTrees, type TreeData } from './trees.ts';
@@ -22,8 +24,8 @@ import type { BuildingData, Point, VillageData } from './types.ts';
 
 export const ROAD_Y = 0.25; // metres above the sampled terrain surface
 export const STREAM_Y = 0.5;
-export const FOUNDATION_DEPTH = 0.45; // walls continue this far below the lowest sampled ground
-export const FLOOR_LIFT = 0.04; // floor sits this far above the highest sampled ground
+
+export { FOUNDATION_DEPTH, FLOOR_LIFT, footprintGroundRange };
 
 export interface RoofData {
   source: string;
@@ -50,6 +52,11 @@ export interface VillageDetails {
   tracks?: TrackData;
   fences?: FenceData;
   landuse?: LanduseData;
+  extraBuildings?: ExtraBuildingData;
+  greenhouses?: GreenhouseData;
+  gardens?: PatchData;
+  yards?: PatchData;
+  sand?: PatchData;
 }
 
 export interface VillageModel {
@@ -59,6 +66,10 @@ export interface VillageModel {
   church: THREE.Group | null;
   trees: THREE.Group | null;
   fences: THREE.InstancedMesh | null;
+  extras: THREE.Group | null; // satellite-traced outbuildings and greenhouses
+  gardens: THREE.Mesh | null;
+  yards: THREE.Mesh | null;
+  sand: THREE.Mesh | null;
   buildings: BuildingData[]; // houses only, in merge order
   wallRanges: FaceRange[];
   roofRanges: FaceRange[];
@@ -241,46 +252,6 @@ function raise(soup: TriangleSoup, dy: number): void {
   for (let i = 1; i < soup.positions.length; i += 3) soup.positions[i] += dy;
 }
 
-// Lowest and highest ground under the whole footprint: boundary vertices,
-// boundary points every ~2 m and an interior grid. Sampling only vertices
-// lets a slope inside the outline rise above the floor and bury the walls.
-export function footprintGroundRange(terrain: Terrain, footprint: Point[]): { min: number; max: number } {
-  let min = Infinity;
-  let max = -Infinity;
-  const visit = (x: number, z: number): void => {
-    const h = terrain.heightAt(x, z);
-    if (h < min) min = h;
-    if (h > max) max = h;
-  };
-  const edgeStep = 2;
-  let minX = Infinity;
-  let maxX = -Infinity;
-  let minZ = Infinity;
-  let maxZ = -Infinity;
-  for (let i = 0; i < footprint.length; i++) {
-    const [x0, z0] = footprint[i];
-    const [x1, z1] = footprint[(i + 1) % footprint.length];
-    minX = Math.min(minX, x0);
-    maxX = Math.max(maxX, x0);
-    minZ = Math.min(minZ, z0);
-    maxZ = Math.max(maxZ, z0);
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    const n = Math.max(1, Math.ceil(len / edgeStep));
-    for (let k = 0; k <= n; k++) {
-      const t = k / n;
-      visit(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
-    }
-  }
-  const gridStep = 2;
-  for (let z = minZ + gridStep / 2; z < maxZ; z += gridStep) {
-    for (let x = minX + gridStep / 2; x < maxX; x += gridStep) {
-      if (pointInRing([x, z], footprint)) visit(x, z);
-    }
-  }
-  if (!Number.isFinite(min)) visit(footprint[0][0], footprint[0][1]);
-  return { min, max };
-}
-
 export function buildVillage(
   data: VillageData,
   terrain: Terrain,
@@ -295,6 +266,13 @@ export function buildVillage(
   if (details?.landuse && details.landuse.areas.length > 0) {
     group.add(buildLanduse(details.landuse, terrain));
   }
+  // Satellite-traced ground patches sit above the broad land-use fills.
+  const gardens = details?.gardens ? buildPatches('gardens', details.gardens, terrain) : null;
+  if (gardens) group.add(gardens);
+  const yards = details?.yards ? buildPatches('yards', details.yards, terrain) : null;
+  if (yards) group.add(yards);
+  const sand = details?.sand ? buildPatches('sand', details.sand, terrain) : null;
+  if (sand) group.add(sand);
   group.add(buildContours(terrain, waterLevels));
 
   const water = buildWater(waterLevels, terrain, data);
@@ -349,6 +327,9 @@ export function buildVillage(
   const roofs = mergedMesh('roofs', mergedRoofs.positions, mergedRoofs.colors);
   group.add(walls, roofs);
 
+  const extras = buildExtras(details?.extraBuildings, details?.greenhouses, terrain);
+  if (extras.group) group.add(extras.group);
+
   let fenceMesh: THREE.InstancedMesh | null = null;
   if (details?.fences && details.fences.segments.length > 0) {
     fenceMesh = buildFences(details.fences, terrain);
@@ -388,6 +369,10 @@ export function buildVillage(
     church,
     trees: treeGroup,
     fences: fenceMesh,
+    extras: extras.group,
+    gardens,
+    yards,
+    sand,
     buildings,
     wallRanges: mergedWalls.ranges,
     roofRanges: mergedRoofs.ranges,
