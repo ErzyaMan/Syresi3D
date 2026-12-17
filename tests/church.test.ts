@@ -35,9 +35,9 @@ describe('buildChurch', () => {
     const height = box.max.y - box.min.y;
     const spanX = box.max.x - box.min.x;
     const spanZ = box.max.z - box.min.z;
-    expect(height).toBeGreaterThanOrEqual(32);
-    expect(height).toBeLessThanOrEqual(42);
-    expect(Math.hypot(spanX, spanZ)).toBeGreaterThanOrEqual(40);
+    expect(height).toBeGreaterThanOrEqual(27);
+    expect(height).toBeLessThanOrEqual(36);
+    expect(Math.hypot(spanX, spanZ)).toBeGreaterThanOrEqual(36);
   });
 
   it('is placed at the footprint rectangle centre and aligned with its long axis', () => {
@@ -47,7 +47,7 @@ describe('buildChurch', () => {
     expect(Math.abs(Math.sin(-group.rotation.y - rect.angle))).toBeLessThan(1e-6);
   });
 
-  it('uses gold domes and light walls', () => {
+  it('uses blue onion domes and trim, white walls and gold crosses', () => {
     const colors = new Set<string>();
     group.traverse((o) => {
       const mesh = o as THREE.Mesh;
@@ -55,7 +55,9 @@ describe('buildChurch', () => {
       const mat = mesh.material as THREE.MeshLambertMaterial;
       colors.add('#' + mat.color.getHexString());
     });
-    expect(colors.has('#d9b44a')).toBe(true);
-    expect(colors.has('#f4f1ea')).toBe(true);
+    expect(colors.has('#3d5f9e')).toBe(true); // blue onion domes
+    expect(colors.has('#2f58b8')).toBe(true); // blue trim and window frames
+    expect(colors.has('#f1f2ee')).toBe(true); // white walls
+    expect(colors.has('#d9b44a')).toBe(true); // gilded crosses
   });
 });
