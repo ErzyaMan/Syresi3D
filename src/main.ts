@@ -8,6 +8,7 @@ import roadsJson from './data/roads.json';
 import fencesJson from './data/fences.json';
 import landuseJson from './data/landuse.json';
 import tracksJson from './data/tracks.json';
+import labelsJson from './data/labels.json';
 import { projectRing } from './geo/project';
 import { createTerrain, type TerrainData } from './geo/terrain';
 import type { FenceData } from './model/fences';
@@ -24,6 +25,7 @@ import {
 import { createViewer, frameVillage, setView, type ViewName } from './scene/createScene';
 import { attachPicking } from './scene/picking';
 import { createCard } from './ui/card';
+import { createLabels, type LabelData } from './scene/labels';
 
 const data = villageJson as unknown as VillageData;
 const terrain = createTerrain(terrainJson as unknown as TerrainData);
@@ -55,6 +57,25 @@ frameVillage(viewer, framePoints);
 
 const card = createCard(document.getElementById('card')!);
 attachPicking(viewer, model, (b) => (b ? card.show(b) : card.hide()));
+
+const labels = createLabels(document.body, labelsJson as unknown as LabelData, terrain);
+viewer.onFrame.push((v) => labels.update(v));
+const labelsButton = document.querySelector<HTMLButtonElement>('[data-layer="labels"]');
+if (labelsButton) {
+  labelsButton.addEventListener('click', () => {
+    labels.setVisible(!labels.visible);
+    labelsButton.setAttribute('aria-pressed', String(labels.visible));
+    labelsButton.classList.toggle('active', labels.visible);
+  });
+  labelsButton.setAttribute('aria-pressed', 'true');
+  labelsButton.classList.add('active');
+}
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'l' || e.key === 'L' || e.key === 'д' || e.key === 'Д') {
+    if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+    labelsButton?.click();
+  }
+});
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
   button.addEventListener('click', () => {

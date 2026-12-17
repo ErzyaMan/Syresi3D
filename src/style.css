@@ -141,6 +141,94 @@ body {
   color: var(--accent);
 }
 
+.views button.active {
+  background: rgba(44, 95, 124, 0.16);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.labels {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 1;
+  color: #26343f;
+  text-shadow:
+    0 0 3px rgba(255, 255, 255, 0.95),
+    0 0 6px rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(255, 255, 255, 0.9);
+  will-change: transform, left, top;
+  user-select: none;
+}
+
+.label-place {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #22313c;
+  text-transform: uppercase;
+  text-shadow:
+    0 0 4px rgba(255, 255, 255, 0.95),
+    0 0 10px rgba(255, 255, 255, 0.85);
+}
+
+.label-river {
+  font-size: 17px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #1f5f9e;
+}
+
+.label-stream {
+  font-size: 12px;
+  font-style: italic;
+  color: #2b6ca8;
+  letter-spacing: 0.04em;
+}
+
+.label-lake {
+  font-size: 13px;
+  font-style: italic;
+  font-weight: 600;
+  color: #1d6a95;
+}
+
+.label-street {
+  font-size: 12px;
+  color: #3a3f44;
+  letter-spacing: 0.02em;
+}
+
+.label-poi {
+  font-size: 12px;
+  font-weight: 600;
+  color: #7a3b1e;
+  padding: 2px 7px;
+  border-radius: 9px;
+  background: rgba(255, 250, 240, 0.78);
+  border: 1px solid rgba(122, 59, 30, 0.25);
+  text-shadow: none;
+}
+
+.label-large {
+  font-size: 24px;
+}
+
+.label-small {
+  font-size: 11px;
+}
+
 .attribution {
   position: fixed;
   right: 10px;

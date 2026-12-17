@@ -10,6 +10,8 @@ export interface Viewer {
   controls: OrbitControls;
   framePoints: THREE.Vector3[] | null;
   userMoved: boolean;
+  // Per-frame callbacks (HTML label overlay, walking mode, ...).
+  onFrame: ((viewer: Viewer) => void)[];
 }
 
 const SKY_COLOR = '#cfe0ee';
@@ -165,6 +167,7 @@ export function createViewer(container: HTMLElement): Viewer {
     controls,
     framePoints: null,
     userMoved: false,
+    onFrame: [],
   };
   controls.addEventListener('start', () => {
     viewer.userMoved = true;
@@ -189,6 +192,7 @@ export function createViewer(container: HTMLElement): Viewer {
     controls.zoomSpeed = zoomSpeedFor(camera.position.distanceTo(controls.target));
     controls.update();
     renderer.render(scene, camera);
+    for (const fn of viewer.onFrame) fn(viewer);
   });
 
   return viewer;

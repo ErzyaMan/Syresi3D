@@ -1,0 +1,215 @@
+"""Build src/data/labels.json: names of rivers, lakes, streets and landmarks.
+
+Sources: OSM names already present in src/data/village.json (roads, water,
+streams, church). Coordinates are projected into the local x/z metric frame.
+Labels are rendered as an HTML overlay in the 3D scene (src/scene/labels.ts).
+
+Usage:
+  python scripts/build-labels.py --village src/data/village.json --out src/data/labels.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+CENTER = (55.0730777, 46.4077069)
+METERS_PER_DEG_LAT = 111320.0
+METERS_PER_DEG_LON = 111320.0 * math.cos(math.radians(CENTER[0]))
+
+
+def project(lat: float, lon: float) -> tuple[float, float]:
+    return ((lon - CENTER[1]) * METERS_PER_DEG_LON, (CENTER[0] - lat) * METERS_PER_DEG_LAT)
+
+
+def polyline_length(pts: list[tuple[float, float]]) -> float:
+    return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
+
+
+def point_at(pts: list[tuple[float, float]], frac: float) -> tuple[float, float, float]:
+    """Point at a fraction of the polyline length and the tangent angle (radians, screen-friendly)."""
+    total = polyline_length(pts)
+    target = max(0.0, min(1.0, frac)) * total
+    acc = 0.0
+    for i in range(len(pts) - 1):
+        dx = pts[i + 1][0] - pts[i][0]
+        dz = pts[i + 1][1] - pts[i][1]
+        seg = math.hypot(dx, dz)
+        if seg > 1e-6 and acc + seg >= target:
+            t = (target - acc) / seg
+            angle = math.atan2(dz, dx)
+            if angle > math.pi / 2:
+                angle -= math.pi
+            elif angle <= -math.pi / 2:
+                angle += math.pi
+            return pts[i][0] + dx * t, pts[i][1] + dz * t, angle
+        acc += seg
+    return pts[-1][0], pts[-1][1], 0.0
+
+
+def centroid(pts: list[tuple[float, float]]) -> tuple[float, float]:
+    return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--village", default="src/data/village.json")
+    ap.add_argument("--out", default="src/data/labels.json")
+    args = ap.parse_args()
+    village = json.loads(Path(args.village).read_text(encoding="utf-8"))
+    labels: list[dict] = []
+
+    # Village name at the centre of the built-up area.
+    xs, zs = [], []
+    for b in village["buildings"]:
+        ring = [project(lat, lon) for lat, lon in b["ring"]]
+        cx, cz = centroid(ring)
+        xs.append(cx)
+        zs.append(cz)
+    labels.append({
+        "id": "place-syresi",
+        "kind": "place",
+        "text": "Сыреси",
+        "x": round(sum(xs) / len(xs), 1),
+        "z": round(sum(zs) / len(zs) - 120, 1),
+        "minDist": 0,
+        "maxDist": 12000,
+        "priority": 100,
+        "size": "large",
+    })
+
+    # Church landmark.
+    for b in village["buildings"]:
+        if b.get("kind") == "church":
+            ring = [project(lat, lon) for lat, lon in b["ring"]]
+            cx, cz = centroid(ring)
+            labels.append({
+                "id": "poi-church",
+                "kind": "poi",
+                "text": b.get("name") or "Церковь",
+                "x": round(cx, 1),
+                "z": round(cz, 1),
+                "minDist": 0,
+                "maxDist": 2600,
+                "priority": 90,
+                "size": "normal",
+            })
+
+    # Named streets: one or two labels along the named way.
+    seen_streets: dict[str, list[tuple[float, float]]] = {}
+    for road in village["roads"]:
+        name = road.get("name")
+        if not name:
+            continue
+        pts = [project(lat, lon) for lat, lon in road["line"]]
+        labels.append({
+            "id": f"street-{road['id']}",
+            "kind": "street",
+            "text": name,
+            "x": 0,
+            "z": 0,
+            "line": [[round(x, 1), round(z, 1)] for x, z in pts],
+            "frac": 0.5,
+            "minDist": 0,
+            "maxDist": 1900,
+            "priority": 50,
+            "size": "small",
+        })
+        seen_streets.setdefault(name, []).extend(pts)
+
+    # Named water bodies (lakes, oxbows, backwaters) and the Sura river.
+    for water in village["waterAreas"]:
+        name = water.get("name")
+        rings = [[project(lat, lon) for lat, lon in ring] for ring in water["rings"]]
+        main_ring = max(rings, key=len)
+        if water["id"] == "relation/3471037":
+            # Sura: repeat its name along the visible river course.
+            pts = main_ring
+            total = polyline_length(pts)
+            if total > 100:
+                for k, frac in enumerate((0.12, 0.32, 0.52, 0.72, 0.9)):
+                    x, z, _ = point_at(pts, frac)
+                    labels.append({
+                        "id": f"river-sura-{k}",
+                        "kind": "river",
+                        "text": "Сура",
+                        "x": round(x, 1),
+                        "z": round(z, 1),
+                        "minDist": 0,
+                        "maxDist": 9000,
+                        "priority": 80,
+                        "size": "large",
+                    })
+            continue
+        if not name:
+            continue
+        cx, cz = centroid(main_ring)
+        labels.append({
+            "id": f"lake-{water['id']}",
+            "kind": "lake",
+            "text": name,
+            "x": round(cx, 1),
+            "z": round(cz, 1),
+            "minDist": 0,
+            "maxDist": 4200,
+            "priority": 60,
+            "size": "normal",
+        })
+
+    # Streams and small rivers: place labels on the stretch that crosses the
+    # village core (ways run far beyond the map edge, so clip to the core box).
+    core_x0, core_x1, core_z0, core_z1 = -1300.0, 1500.0, -1200.0, 1500.0
+    stream_ways: dict[str, list[list[tuple[float, float]]]] = {}
+    for stream in village["streams"]:
+        name = stream.get("name")
+        if not name:
+            continue
+        pts = [project(lat, lon) for lat, lon in stream["line"]]
+        stream_ways.setdefault(name, []).append(pts)
+    for name, ways in stream_ways.items():
+        best: list[tuple[float, float]] = []
+        best_len = 0.0
+        for pts in ways:
+            clipped = [p for p in pts if core_x0 <= p[0] <= core_x1 and core_z0 <= p[1] <= core_z1]
+            if len(clipped) >= 2:
+                # Include the original end points so the sub-line spans the core.
+                i0 = pts.index(clipped[0])
+                i1 = pts.index(clipped[-1])
+                sub = pts[i0:i1 + 1]
+                length = polyline_length(sub)
+                if length > best_len:
+                    best_len, best = length, sub
+        if best_len < 25.0:
+            # Fall back to the middle of the longest way.
+            best = max(ways, key=polyline_length)
+        for k, frac in enumerate((0.5,) if best_len < 700 else (0.3, 0.7)):
+            x, z, angle = point_at(best, frac)
+            labels.append({
+                "id": f"stream-{name}-{k}",
+                "kind": "stream",
+                "text": name,
+                "x": round(x, 1),
+                "z": round(z, 1),
+                "minDist": 0,
+                "maxDist": 2600,
+                "priority": 45,
+                "size": "small",
+                "angleHint": round(angle, 3),
+            })
+
+    payload = {
+        "source": "OSM names (roads, water areas, streams, church) projected to local x/z; rendered as HTML overlay labels",
+        "labels": labels,
+    }
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"labels: {len(labels)} -> {out}")
+    for item in labels:
+        print(f"  {item['kind']:7} {item['text']} at ({item['x']}, {item['z']})")
+
+
+if __name__ == "__main__":
+    main()
