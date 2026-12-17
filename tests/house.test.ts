@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { OVERHANG, buildHouseParts, planHouse } from '../src/model/house.ts';
+import { SCHOOL_PARTS, SKIPPED_BUILDING_IDS, buildSchoolParts } from '../src/model/compound.ts';
 import { houseStyle } from '../src/model/style.ts';
 import { polygonArea } from '../src/geo/geometry.ts';
 import { projectRing } from '../src/geo/project.ts';
@@ -110,7 +111,9 @@ describe('buildHouseParts', () => {
   });
 
   it('produces finite geometry for every real house footprint', () => {
-    const houses = (village as unknown as VillageData).buildings.filter((b) => b.kind !== 'church');
+    const houses = (village as unknown as VillageData).buildings.filter(
+      (b) => b.kind !== 'church' && !SKIPPED_BUILDING_IDS.has(b.id) && b.id !== 397063196,
+    );
     expect(houses.length).toBeGreaterThan(250);
     for (const h of houses) {
       const open = projectRing(h.ring).slice(0, -1);
@@ -124,6 +127,27 @@ describe('buildHouseParts', () => {
       for (const v of [...walls.positions, ...roof.positions, ...walls.colors, ...roof.colors]) {
         expect(Number.isFinite(v)).toBe(true);
       }
+    }
+  });
+});
+
+describe('buildSchoolParts', () => {
+  it('builds the F-shaped school: one pitched block, flat wing, entrance, gallery and monitor', () => {
+    const st = houseStyle(397063196, 900);
+    const { walls, roof } = buildSchoolParts(st, 4);
+    expect(walls.colors.length).toBe(walls.positions.length);
+    expect(roof.colors.length).toBe(roof.positions.length);
+    // 5 wall prisms (4 edges each) = 40 triangles; hip block 6, 6 roof
+    // windows x2, 3 flat roofs x26 and the monitor top x2 = 98 triangles.
+    expect(walls.positions.length / 9).toBe(40);
+    expect(roof.positions.length / 9).toBe(98);
+    const b = bounds([walls, roof]);
+    const halfW = (SCHOOL_PARTS.block.q1 - SCHOOL_PARTS.block.q0) / 2 + OVERHANG;
+    const ridge = SCHOOL_PARTS.block.wall + halfW * SCHOOL_PARTS.block.pitch;
+    expect(b.minY).toBeCloseTo(-4, 6);
+    expect(b.maxY).toBeCloseTo(ridge, 3);
+    for (const v of [...walls.positions, ...roof.positions, ...walls.colors, ...roof.colors]) {
+      expect(Number.isFinite(v)).toBe(true);
     }
   });
 });

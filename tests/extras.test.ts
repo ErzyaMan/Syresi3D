@@ -384,7 +384,7 @@ describe('extras rendering and collisions', () => {
     expect(world.isInsideBuilding(mx, mz, 0.2)).toBe(false);
     expect(Math.hypot(mx - sx, mz - sz)).toBeGreaterThan(0.5);
 
-    const film = greenhouses.greenhouses.find((g) => g.id === 'gh-film-421')!;
+    const film = greenhouses.greenhouses.find((g) => g.id === 'gh-long-white')!;
     const [gx, gz] = centroid(film.ring);
     expect(world.isInsideBuilding(gx, gz)).toBe(true);
 

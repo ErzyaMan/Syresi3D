@@ -122,22 +122,58 @@ def main() -> None:
         })
         seen_streets.setdefault(name, []).extend(pts)
 
-    # School landmark (OSM building 397063197 has no name tag).
-    for b in village["buildings"]:
-        if b["id"] == 397063197:
-            ring = [project(lat, lon) for lat, lon in b["ring"]]
-            cx, cz = centroid(ring)
-            labels.append({
-                "id": "poi-school",
-                "kind": "poi",
-                "text": "Школа",
-                "x": round(cx, 1),
-                "z": round(cz, 1),
-                "minDist": 0,
-                "maxDist": 2600,
-                "priority": 85,
-                "size": "normal",
-            })
+    def building_centroid(bid: int) -> tuple[float, float]:
+        for b in village["buildings"]:
+            if b["id"] == bid:
+                ring = [project(lat, lon) for lat, lon in b["ring"]]
+                return centroid(ring)
+        raise SystemExit(f"building {bid} not found in {args.village}")
+
+    # School landmark (OSM building 397063196, two storeys, name added locally).
+    sx, sz = building_centroid(397063196)
+    labels.append({
+        "id": "poi-school",
+        "kind": "poi",
+        "text": "Школа",
+        "x": round(sx, 1),
+        "z": round(sz, 1),
+        "minDist": 0,
+        "maxDist": 2600,
+        "priority": 85,
+        "size": "normal",
+    })
+
+    # Landmarks reported by residents and checked against Google satellite
+    # imagery; most are not tagged in OSM. Fractions of the shared OSM
+    # building 397063197 are laid out left to right (west to east).
+    old_club = building_centroid(1175000212)
+    kindergarten = building_centroid(1175000199)
+    shop = building_centroid(1175000234)
+    local_pois = [
+        ("poi-old-club", "Старый клуб", old_club[0], old_club[1], 68, 1500, "normal"),
+        ("poi-administration", "Администрация", 578.8, 425.8, 66, 1400, "normal"),
+        ("poi-medpunkt", "Медпункт", 586.7, 430.1, 64, 1400, "normal"),
+        ("poi-shop-east", "Магазин", 552.4, 400.7, 65, 1400, "normal"),
+        ("poi-village-club", "Сельский клуб", 544.6, 395.3, 63, 1400, "normal"),
+        ("poi-fire-station", "Пожарная часть", 536.8, 389.9, 62, 1400, "small"),
+        ("poi-kindergarten", "Детский сад", kindergarten[0], kindergarten[1], 60, 1400, "normal"),
+        ("poi-shop", "Магазин", shop[0], shop[1], 58, 1200, "normal"),
+        ("poi-wwii-monument", "Памятник ВОВ", 477.0, 420.8, 57, 1200, "normal"),
+        ("poi-bus-stop", "Остановка", 490.6, 384.2, 56, 1100, "small"),
+        ("poi-playground", "Детская площадка", 496.4, 372.4, 54, 1100, "small"),
+    ]
+    for pid, text, x, z, priority, max_dist, size in local_pois:
+        labels.append({
+            "id": pid,
+            "kind": "poi",
+            "text": text,
+            "x": round(x, 1),
+            "z": round(z, 1),
+            "minDist": 0,
+            "maxDist": max_dist,
+            "priority": priority,
+            "size": size,
+        })
 
     # Kalya bridge: road 337559896 crosses stream 337559877.
     bridge_road = next((r for r in village["roads"] if r["id"] == 337559896), None)

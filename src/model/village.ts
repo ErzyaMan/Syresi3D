@@ -4,6 +4,7 @@ import { project, projectRing } from '../geo/project.ts';
 import type { Terrain } from '../geo/terrain.ts';
 import { buildBridge, kalyaBridge, submergeStreamAtBridge, STREAM_UNDER_BRIDGE_Y, type BridgeDef } from './bridge.ts';
 import { buildChurch } from './church.ts';
+import { SKIPPED_BUILDING_IDS, buildSchoolParts, isCompoundBuilding } from './compound.ts';
 import { buildExtras, type ExtraBuildingData, type GreenhouseData } from './extras.ts';
 import { buildFences, type FenceData } from './fences.ts';
 import { FOUNDATION_DEPTH, FLOOR_LIFT, footprintGroundRange } from './foundation.ts';
@@ -321,12 +322,15 @@ export function buildVillage(
       group.add(church);
       continue;
     }
+    if (SKIPPED_BUILDING_IDS.has(b.id)) continue;
     if (footprint.length < 3) continue;
     const style = houseStyle(b.id, polygonArea(footprint), details?.roofs?.colors?.[String(b.id)]);
     const ground = footprintGroundRange(terrain, footprint);
     const floorY = ground.max + FLOOR_LIFT;
     const skirt = floorY - ground.min + FOUNDATION_DEPTH;
-    const parts = buildHouseParts(footprint, style, skirt);
+    const parts = isCompoundBuilding(b.id)
+      ? buildSchoolParts(style, skirt)
+      : buildHouseParts(footprint, style, skirt);
     raise(parts.walls, floorY);
     raise(parts.roof, floorY);
     buildings.push(b);

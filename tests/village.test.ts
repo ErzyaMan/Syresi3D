@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createTerrain, type TerrainData } from '../src/geo/terrain.ts';
 import { projectRing } from '../src/geo/project.ts';
 import { buildVillage } from '../src/model/village.ts';
+import { SKIPPED_BUILDING_IDS, isCompoundBuilding } from '../src/model/compound.ts';
 import type { BuildingData, VillageData } from '../src/model/types.ts';
 import village from '../src/data/village.json';
 import terrainJson from '../src/data/terrain.json';
@@ -10,7 +11,9 @@ import terrainJson from '../src/data/terrain.json';
 const data = village as unknown as VillageData;
 const terrain = createTerrain(terrainJson as unknown as TerrainData);
 const model = buildVillage(data, terrain);
-const houseCount = data.buildings.filter((b: BuildingData) => b.kind !== 'church').length;
+const houseCount = data.buildings.filter(
+  (b: BuildingData) => b.kind !== 'church' && !SKIPPED_BUILDING_IDS.has(b.id),
+).length;
 
 function findByPrefix(root: THREE.Object3D, prefix: string): THREE.Object3D[] {
   const out: THREE.Object3D[] = [];
@@ -25,7 +28,13 @@ describe('buildVillage', () => {
     expect(model.buildings.length).toBe(houseCount);
     expect(model.wallRanges.length).toBe(houseCount);
     expect(model.roofRanges.length).toBe(houseCount);
-    for (const r of model.roofRanges) expect(r.count).toBe(6);
+    for (let i = 0; i < model.roofRanges.length; i++) {
+      const r = model.roofRanges[i];
+      // Standard houses get a 6-triangle gable or hip roof; the composite
+      // school is assembled from several pitched and flat roofs.
+      if (isCompoundBuilding(model.buildings[i].id)) expect(r.count).toBeGreaterThan(6);
+      else expect(r.count).toBe(6);
+    }
     const totalRoofTris = model.roofRanges.reduce((acc, r) => acc + r.count, 0);
     const roofPos = model.roofs.geometry.getAttribute('position');
     expect(totalRoofTris).toBe(roofPos.count / 3);

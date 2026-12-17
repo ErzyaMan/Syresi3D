@@ -22,17 +22,8 @@
     { "xmin": 0, "xmax": 300, "zmin": 750, "zmax": 1050 },
     { "xmin": -300, "xmax": 0, "zmin": -450, "zmax": -150 }
   ],
-  "count": 10,
+  "count": 9,
   "greenhouses": [
-    {
-      "id": "gh-film-421",
-      "kind": "film",
-      "roofColor": "#dfeef0",
-      "wallColor": "#cdd8d6",
-      "height": 2.3,
-      "note": "bright white-blue patch with a film ridge; probable film tunnel greenhouse",
-      "ring": [[472.3, 418.5], [479.0, 412.2], [484.2, 422.6], [478.8, 426.8], [474.0, 425.2]]
-    },
     {
       "id": "gh-long-white",
       "kind": "polycarbonate",

@@ -5,6 +5,7 @@ export interface HouseStyle {
   roofColor: string;
   eaveHeight: number;
   roofPitch: number;
+  roofShape?: 'gable' | 'hip';
 }
 
 export const WALL_COLORS: readonly string[] = [
@@ -45,15 +46,36 @@ export function isHexColor(value: string | undefined): value is string {
   return typeof value === 'string' && HEX_COLOR.test(value);
 }
 
+// Known storey heights confirmed from local knowledge and Google satellite
+// (the area rule below would otherwise give uncertain results for big buildings).
+const EAVE_HEIGHT_OVERRIDES: Record<number, number> = {
+  397063196: 6.4, // school, two storeys (OSM building:levels=3 is outdated)
+  1175000212: 6.2, // old village club, two storeys
+  1175000199: 6.0, // kindergarten, two storeys
+  1175000171: 6.2, // eight-flat two-storey house confirmed by a resident
+};
+
+// Local-knowledge wall colours: light plastered walls of the school and the
+// red brick of the old village club as seen on the photos.
+const WALL_COLOR_OVERRIDES: Record<number, string> = {
+  397063196: '#e6e3da',
+  1175000212: '#a8704f',
+};
+
+// The old village club has a hipped roof on the photos and satellite imagery.
+const HIP_ROOF_IDS: ReadonlySet<number> = new Set([1175000212]);
+
 // Optional roofColor comes from the satellite-measured map; invalid values
 // fall back to the deterministic palette colour.
 export function houseStyle(id: number, footprintAreaM2: number, roofColor?: string): HouseStyle {
   const h = hashId(id);
+  const override = EAVE_HEIGHT_OVERRIDES[id];
   return {
-    wallColor: WALL_COLORS[h % WALL_COLORS.length],
+    wallColor: WALL_COLOR_OVERRIDES[id] ?? WALL_COLORS[h % WALL_COLORS.length],
     roofColor: isHexColor(roofColor) ? roofColor : ROOF_COLORS[(h >>> 8) % ROOF_COLORS.length],
     roofPitch: 0.5 + ((h >>> 16) % 4) * 0.08,
-    eaveHeight: footprintAreaM2 < 40 ? 2.2 : footprintAreaM2 > 180 ? 5.8 : 3.0,
+    eaveHeight: override ?? (footprintAreaM2 < 40 ? 2.2 : footprintAreaM2 > 180 ? 5.8 : 3.0),
+    roofShape: HIP_ROOF_IDS.has(id) ? 'hip' : 'gable',
   };
 }
 

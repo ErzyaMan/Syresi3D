@@ -108,9 +108,11 @@ describe('satellite-derived details', () => {
       expect(trackColor(t.kind)).toMatch(HEX);
       expect(trackWidth(t.kind, t.width)).toBeGreaterThanOrEqual(1.2);
     }
-    // No OSM centreline overrides: the 163106425 fix used to cut the connector
-    // from the village junction down to the parallel street.
-    expect(tracks.fixes ?? {}).toEqual({});
+    // Only the Octjabrskaja road (397063198) is re-traced: its old OSM centreline
+    // cut through houses between the village junction and the SE fields.
+    expect(Object.keys(tracks.fixes ?? {})).toEqual(['397063198']);
+    expect(tracks.fixes!['397063198'].length).toBeGreaterThan(100);
+    expect(tracks.hidden ?? []).toEqual([]);
     expect(trackWidth('field', 99)).toBe(2.6); // implausible width falls back to default
     expect(trackWidth('field', 0.2)).toBe(2.6);
     expect(trackColor('unknown')).toBe(trackColor('dirt'));

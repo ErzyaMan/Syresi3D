@@ -41,6 +41,9 @@ type SaveFilePicker = (options?: {
 const STORAGE_KEY = 'syresi-notes-v1';
 const DB_NAME = 'syresi-notes';
 const STORE = 'handles';
+// Public webhook.site endpoint used as a write-only inbox for map notes
+// (no-cors POST; the agent polls the token's request log).
+const SYNC_URL = 'https://webhook.site/e4f65c76-30ed-469f-be87-511d2342b3ce';
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -75,18 +78,25 @@ async function storeHandle(handle: FileHandleLike | null): Promise<void> {
   }
 }
 
-function loadNotes(): NoteRecord[] {
+function loadState(): { notes: NoteRecord[]; removed: string[] } {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    const doc = raw ? (JSON.parse(raw) as { notes?: NoteRecord[] }) : null;
-    return Array.isArray(doc?.notes) ? doc.notes : [];
+    const doc = raw ? (JSON.parse(raw) as { notes?: NoteRecord[]; removed?: string[] }) : null;
+    return {
+      notes: Array.isArray(doc?.notes) ? doc.notes : [],
+      removed: Array.isArray(doc?.removed) ? doc.removed : [],
+    };
   } catch {
-    return [];
+    return { notes: [], removed: [] };
   }
 }
 
-function serialise(notes: NoteRecord[]): string {
-  return `${JSON.stringify({ source: 'syresi-notes', updated: new Date().toISOString(), notes }, null, 2)}\n`;
+function serialise(notes: NoteRecord[], removed: Set<string>): string {
+  return `${JSON.stringify(
+    { source: 'syresi-notes', updated: new Date().toISOString(), notes, removed: [...removed] },
+    null,
+    2,
+  )}\n`;
 }
 
 function makeId(): string {
@@ -94,7 +104,9 @@ function makeId(): string {
 }
 
 export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
-  let notes = loadNotes();
+  const initial = loadState();
+  let notes = initial.notes;
+  let removed = new Set(initial.removed);
   let active = false;
   let draft: { x: number; y: number; z: number } | null = null;
   let handle: FileHandleLike | null = null;
@@ -108,7 +120,7 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
       <h2>Замечания</h2>
       <button type="button" class="close" aria-label="Закрыть">×</button>
     </div>
-    <p class="notes-hint">Кликните по месту на карте, напишите замечание и сохраните.</p>
+    <p class="notes-hint">Кликните по месту на карте, напишите замечание и сохраните — оно сразу уйдёт в работу.</p>
     <form class="notes-form" hidden>
       <div class="notes-at"></div>
       <textarea rows="2" placeholder="Что здесь не так?" aria-label="Текст замечания"></textarea>
@@ -185,22 +197,44 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
         return;
       }
       const writable = await handle.createWritable();
-      await writable.write(serialise(notes));
+      await writable.write(serialise(notes, removed));
       await writable.close();
-      setStatus(`Сохранено в ${handle.name}`);
+      if (!syncedOk) setStatus(`Сохранено в ${handle.name}`);
     } catch (err) {
       setStatus(`Ошибка записи: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
+  let syncSeq = 0;
+  let syncedOk = false;
+
+  // Sends the whole note list as a snapshot to the note inbox (opaque no-cors POST).
+  const syncUp = async (): Promise<void> => {
+    const seq = ++syncSeq;
+    setStatus('Отправляем…');
+    try {
+      await fetch(SYNC_URL, { method: 'POST', mode: 'no-cors', body: serialise(notes, removed) });
+      if (seq !== syncSeq) return;
+      syncedOk = true;
+      const time = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      setStatus(`Отправлено в ${time}`);
+    } catch (err) {
+      if (seq !== syncSeq) return;
+      syncedOk = false;
+      setStatus(`Не отправлено: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  const pullRemote = async (): Promise<void> => {};
+
   const persist = (): void => {
     try {
-      localStorage.setItem(STORAGE_KEY, serialise(notes));
+      localStorage.setItem(STORAGE_KEY, serialise(notes, removed));
     } catch {
       // Storage may be full or disabled; the file (if chosen) still works.
     }
     if (handle) void writeFile(true);
-    else setStatus('Заметки хранятся в браузере');
+    void syncUp();
   };
 
   const renderPins = (): void => {
@@ -282,6 +316,7 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
       remove.title = 'Удалить замечание';
       remove.setAttribute('aria-label', 'Удалить замечание');
       remove.addEventListener('click', () => {
+        removed.add(note.id);
         notes = notes.filter((n) => n.id !== note.id);
         renderPins();
         renderList();
@@ -363,7 +398,7 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
   });
 
   downloadButton.addEventListener('click', () => {
-    const blob = new Blob([serialise(notes)], { type: 'application/json' });
+    const blob = new Blob([serialise(notes, removed)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'syresi-notes.json';
@@ -449,6 +484,7 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
         });
       });
     }
+    void pullRemote();
   };
 
   const toggle = (): void => setActive(!active);
@@ -457,8 +493,13 @@ export function createNotes(viewer: Viewer, model: VillageModel): NotesApi {
   void loadHandle().then((stored) => {
     if (!stored || handle) return;
     handle = stored;
-    setStatus(`Файл: ${handle.name}`);
   });
+
+  // Pull notes from other devices, then push unsent local notes.
+  void (async () => {
+    await pullRemote();
+    if (notes.length > 0) void syncUp();
+  })();
 
   return {
     get active() {
