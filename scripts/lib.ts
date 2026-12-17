@@ -197,6 +197,62 @@ export function clipRingToRect(ring: LatLon[], bbox: Rect): LatLon[] {
 }
 
 // `out geom(bbox)` marks points outside the bbox as null; drop those.
+// Liang-Barsky clipping of a polyline to the data rectangle; a line that
+// leaves and re-enters the rectangle is split into separate parts.
+export function clipLineToRect(line: LatLon[], bbox: Rect): LatLon[][] {
+  const parts: LatLon[][] = [];
+  let current: LatLon[] = [];
+
+  const clipSegment = (a: LatLon, b: LatLon): [LatLon, LatLon] | null => {
+    const dx = b[1] - a[1]; // lon
+    const dy = b[0] - a[0]; // lat
+    let t0 = 0;
+    let t1 = 1;
+    const edges: [number, number][] = [
+      [-dx, a[1] - bbox.west],
+      [dx, bbox.east - a[1]],
+      [-dy, a[0] - bbox.south],
+      [dy, bbox.north - a[0]],
+    ];
+    for (const [p, q] of edges) {
+      if (p === 0) {
+        if (q < 0) return null;
+        continue;
+      }
+      const r = q / p;
+      if (p < 0) {
+        if (r > t1) return null;
+        if (r > t0) t0 = r;
+      } else {
+        if (r < t0) return null;
+        if (r < t1) t1 = r;
+      }
+    }
+    const at = (t: number): LatLon => [a[0] + dy * t, a[1] + dx * t];
+    return [at(t0), at(t1)];
+  };
+
+  for (let i = 0; i < line.length - 1; i++) {
+    const seg = clipSegment(line[i], line[i + 1]);
+    if (!seg) {
+      if (current.length >= 2) parts.push(current);
+      current = [];
+      continue;
+    }
+    const [p0, p1] = seg;
+    if (current.length === 0) {
+      current.push(p0, p1);
+    } else if (same(current[current.length - 1], p0)) {
+      current.push(p1);
+    } else {
+      if (current.length >= 2) parts.push(current);
+      current = [p0, p1];
+    }
+  }
+  if (current.length >= 2) parts.push(current);
+  return parts;
+}
+
 const toLatLon = (geometry: (OverpassGeometryPoint | null)[]): LatLon[] =>
   geometry.filter((p): p is OverpassGeometryPoint => p != null && Number.isFinite(p.lat) && Number.isFinite(p.lon)).map(
     (p) => [p.lat, p.lon] as LatLon,
@@ -230,16 +286,18 @@ export function toVillageData(raw: {
   const roads: RoadData[] = [];
   for (const el of raw.roads.elements) {
     if (el.type !== 'way' || !el.tags?.highway || !el.geometry || el.geometry.length < 2) continue;
-    const r: RoadData = { id: el.id, highway: el.tags.highway, line: toLatLon(el.geometry) };
-    if (el.tags.name) r.name = el.tags.name;
-    roads.push(r);
+    for (const line of clipLineToRect(toLatLon(el.geometry), BBOX)) {
+      const r: RoadData = { id: el.id, highway: el.tags.highway, line };
+      if (el.tags.name) r.name = el.tags.name;
+      roads.push(r);
+    }
   }
 
   const waterAreas: WaterAreaData[] = [];
   const streams: StreamData[] = [];
   for (const el of raw.water.elements) {
     if (el.type === 'way' && el.tags?.natural === 'water' && el.geometry) {
-      const ring = closeRing(toLatLon(el.geometry));
+      const ring = clipRingToRect(closeRing(toLatLon(el.geometry)), BBOX);
       if (ring.length < 4) continue;
       const w: WaterAreaData = { id: `way/${el.id}`, rings: [ring] };
       if (el.tags.name) w.name = el.tags.name;
@@ -251,14 +309,20 @@ export function toVillageData(raw: {
       const rings = assembleRings(segments)
         .map((r) => clipRingToRect(r, BBOX))
         .filter((r) => r.length >= 4);
-      if (rings.length === 0) continue;
-      const w: WaterAreaData = { id: `relation/${el.id}`, rings };
-      if (el.tags.name) w.name = el.tags.name;
-      waterAreas.push(w);
+      rings.forEach((ring, i) => {
+        const w: WaterAreaData = {
+          id: i === 0 ? `relation/${el.id}` : `relation/${el.id}#${i}`,
+          rings: [ring],
+        };
+        if (el.tags!.name) w.name = el.tags!.name;
+        waterAreas.push(w);
+      });
     } else if (el.type === 'way' && el.tags?.waterway === 'stream' && el.geometry && el.geometry.length >= 2) {
-      const s: StreamData = { id: el.id, line: toLatLon(el.geometry) };
-      if (el.tags.name) s.name = el.tags.name;
-      streams.push(s);
+      for (const line of clipLineToRect(toLatLon(el.geometry), BBOX)) {
+        const s: StreamData = { id: el.id, line };
+        if (el.tags.name) s.name = el.tags.name;
+        streams.push(s);
+      }
     }
   }
 

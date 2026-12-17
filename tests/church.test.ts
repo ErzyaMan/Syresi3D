@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { buildChurch } from '../src/model/church.ts';
-import { orientedRect, polygonCentroid } from '../src/geo/geometry.ts';
+import { orientedRect } from '../src/geo/geometry.ts';
 import { projectRing } from '../src/geo/project.ts';
 import type { BuildingData, VillageData } from '../src/model/types.ts';
 import village from '../src/data/village.json';
@@ -40,11 +40,10 @@ describe('buildChurch', () => {
     expect(Math.hypot(spanX, spanZ)).toBeGreaterThanOrEqual(40);
   });
 
-  it('is placed at the footprint centroid and aligned with its long axis', () => {
-    const centroid = polygonCentroid(footprint);
+  it('is placed at the footprint rectangle centre and aligned with its long axis', () => {
     const rect = orientedRect(footprint);
-    expect(group.position.x).toBeCloseTo(centroid[0], 5);
-    expect(group.position.z).toBeCloseTo(centroid[1], 5);
+    expect(group.position.x).toBeCloseTo(rect.center[0], 5);
+    expect(group.position.z).toBeCloseTo(rect.center[1], 5);
     expect(Math.abs(Math.sin(-group.rotation.y - rect.angle))).toBeLessThan(1e-6);
   });
 

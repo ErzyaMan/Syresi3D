@@ -10,8 +10,8 @@ import type { BuildingData, Point, VillageData } from './types.ts';
 // The data rectangle reaches the Sura (about 5.9 km east of the centre),
 // so the ground plane is wide enough to cover it in every direction.
 export const GROUND_SIZE = 16000;
-export const WATER_Y = 0.05;
-export const ROAD_Y = 0.03;
+export const WATER_Y = 0.2;
+export const ROAD_Y = 0.1;
 
 export interface VillageModel {
   group: THREE.Group;
@@ -27,7 +27,15 @@ export interface VillageModel {
 function buildGround(): THREE.Mesh {
   const geo = new THREE.PlaneGeometry(GROUND_SIZE, GROUND_SIZE);
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#8ea56d' }));
+  const mesh = new THREE.Mesh(
+    geo,
+    new THREE.MeshLambertMaterial({
+      color: '#8ea56d',
+      polygonOffset: true,
+      polygonOffsetFactor: 2,
+      polygonOffsetUnits: 2,
+    }),
+  );
   mesh.name = 'ground';
   mesh.receiveShadow = true;
   return mesh;
@@ -38,26 +46,22 @@ function buildWater(data: VillageData): THREE.Group {
   group.name = 'water';
   const mat = new THREE.MeshLambertMaterial({ color: '#5f93bf', side: THREE.DoubleSide });
   for (const area of data.waterAreas) {
-    if (area.rings.length === 0) continue;
-    const toShapePoints = (ring: [number, number][]) => {
+    // Every ring is an outer bank; separate rings never act as holes here.
+    area.rings.forEach((ring, ringIndex) => {
       const pts = projectRing(ring).slice(0, -1); // drop closing point for Shape
-      return pts.map(([x, z]) => new THREE.Vector2(x, -z));
-    };
-    const shape = new THREE.Shape(toShapePoints(area.rings[0]));
-    for (let i = 1; i < area.rings.length; i++) {
-      shape.holes.push(new THREE.Path(toShapePoints(area.rings[i])));
-    }
-    const geo = new THREE.ShapeGeometry(shape);
-    geo.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geo, mat);
-    mesh.name = `water:${area.id}`;
-    mesh.position.y = WATER_Y;
-    mesh.receiveShadow = true;
-    group.add(mesh);
+      const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+      const geo = new THREE.ShapeGeometry(shape);
+      geo.rotateX(-Math.PI / 2);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.name = ringIndex === 0 ? `water:${area.id}` : `water:${area.id}#${ringIndex}`;
+      mesh.position.y = WATER_Y;
+      mesh.receiveShadow = true;
+      group.add(mesh);
+    });
   }
   const streamMat = new THREE.LineBasicMaterial({ color: '#4d86b5' });
   for (const stream of data.streams) {
-    const pts = projectRing(stream.line).map(([x, z]) => new THREE.Vector3(x, 0.06, z));
+    const pts = projectRing(stream.line).map(([x, z]) => new THREE.Vector3(x, 0.25, z));
     const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), streamMat);
     line.name = `stream:${stream.id}`;
     group.add(line);

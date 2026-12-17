@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { orientedRect, polygonCentroid } from '../geo/geometry.ts';
+import { orientedRect } from '../geo/geometry.ts';
 import type { Point } from './types.ts';
 
 const WALL_COLOR = '#f4f1ea';
@@ -91,7 +91,6 @@ function onionDome(radius: number, height: number, mat: THREE.Material): THREE.M
 // roof at the west end (-X), apse at the east end (+X), golden onion domes.
 export function buildChurch(footprint: Point[]): THREE.Group {
   const rect = orientedRect(footprint);
-  const centroid = polygonCentroid(footprint);
   const walls = material(WALL_COLOR);
   const roof = material(ROOF_COLOR);
   const domes = material(DOME_COLOR);
@@ -99,7 +98,8 @@ export function buildChurch(footprint: Point[]): THREE.Group {
 
   const group = new THREE.Group();
   group.name = 'church';
-  group.position.set(centroid[0], 0, centroid[1]);
+  // Centre on the bounding rectangle, which the model is symmetric about.
+  group.position.set(rect.center[0], 0, rect.center[1]);
   // Local +X must point along the long axis (cos angle, sin angle) in XZ.
   // In three.js a rotation.y of -angle maps +X to (cos angle, sin angle) in XZ.
   group.rotation.y = -rect.angle;

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   BBOX,
   assembleRings,
+  clipLineToRect,
   clipRingToRect,
   fetchOverpass,
   toVillageData,
@@ -160,6 +161,48 @@ describe('clipRingToRect', () => {
       [56.0, 46.3],
     ];
     expect(clipRingToRect(outside, BBOX)).toEqual([]);
+  });
+});
+
+describe('clipLineToRect', () => {
+  it('clips a line crossing the bbox to its inside part', () => {
+    const parts = clipLineToRect(
+      [
+        [55.0, 46.3],
+        [55.2, 46.6],
+      ],
+      BBOX,
+    );
+    expect(parts.length).toBe(1);
+    for (const [lat, lon] of parts[0]) {
+      expect(lat).toBeGreaterThanOrEqual(BBOX.south - 1e-9);
+      expect(lat).toBeLessThanOrEqual(BBOX.north + 1e-9);
+      expect(lon).toBeGreaterThanOrEqual(BBOX.west - 1e-9);
+      expect(lon).toBeLessThanOrEqual(BBOX.east + 1e-9);
+    }
+  });
+
+  it('drops a line fully outside and splits a re-entering line', () => {
+    expect(
+      clipLineToRect(
+        [
+          [56.0, 46.3],
+          [56.1, 46.4],
+        ],
+        BBOX,
+      ),
+    ).toEqual([]);
+    const split = clipLineToRect(
+      [
+        [55.06, 46.4],
+        [55.06, 46.6],
+        [55.08, 46.6],
+        [55.08, 46.4],
+      ],
+      BBOX,
+    );
+    expect(split.length).toBe(2);
+    for (const part of split) expect(part.length).toBe(2);
   });
 });
 

@@ -29,21 +29,38 @@ export function attachPicking(
   const el = viewer.renderer.domElement;
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  let down: PointerSample | null = null;
+  // Track every active pointer so that a two-finger pinch never counts as a tap.
+  const active = new Map<number, PointerSample>();
+  let down: (PointerSample & { id: number }) | null = null;
+  let multiTouch = false;
 
   el.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const sample: PointerSample = { x: e.clientX, y: e.clientY, time: performance.now() };
+    active.set(e.pointerId, sample);
+    if (active.size === 1) {
+      down = { ...sample, id: e.pointerId };
+      multiTouch = false;
+    } else {
+      multiTouch = true;
       down = null;
-      return;
     }
-    down = { x: e.clientX, y: e.clientY, time: performance.now() };
   });
 
   el.addEventListener('pointerup', (e) => {
-    if (!down) return;
+    active.delete(e.pointerId);
+    const candidate = down;
+    if (multiTouch || !candidate || candidate.id !== e.pointerId) {
+      if (active.size === 0) {
+        multiTouch = false;
+        down = null;
+      }
+      return;
+    }
     const up: PointerSample = { x: e.clientX, y: e.clientY, time: performance.now() };
-    const tap = isTap(down, up);
+    const tap = isTap(candidate, up);
     down = null;
+    if (active.size === 0) multiTouch = false;
     if (!tap) return;
 
     const rect = el.getBoundingClientRect();
@@ -60,7 +77,9 @@ export function attachPicking(
     onPick(hits.length > 0 ? model.resolvePick(hits[0]) : null);
   });
 
-  el.addEventListener('pointercancel', () => {
+  el.addEventListener('pointercancel', (e) => {
+    active.delete(e.pointerId);
     down = null;
+    if (active.size === 0) multiTouch = false;
   });
 }
