@@ -22,7 +22,18 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import google as google_tiles  # noqa: E402
+import yandex as yandex_tiles  # noqa: E402
 from yandex import lat_to_tile_y, lon_to_tile_x  # noqa: E402
+
+SOURCE = "yandex"
+
+
+def tile_px(x: float, z: float, zoom: int) -> tuple[float, float]:
+    lat, lon = local_to_latlon(x, z)
+    if SOURCE == "google":
+        return google_tiles.lon_to_tile_x(lon, zoom) * 256.0, google_tiles.lat_to_tile_y(lat, zoom) * 256.0
+    return lon_to_tile_x(lon, zoom) * 256.0, lat_to_tile_y(lat, zoom) * 256.0
 
 CENTER_LAT = 55.0730777
 CENTER_LON = 46.4077069
@@ -48,6 +59,10 @@ def stitch_region(zoom: int, tx0: int, tx1: int, ty0: int, ty1: int, tile_dir: P
         for tx in range(tx0, tx1):
             path = tile_dir / f"z{zoom}" / str(tx) / f"{ty}.jpg"
             if not path.exists():
+                path.parent.mkdir(parents=True, exist_ok=True)
+                fetcher = google_tiles.fetch_tile if SOURCE == "google" else yandex_tiles.fetch_tile
+                fetcher(tx, ty, zoom, path)
+            if not path.exists():
                 missing += 1
                 continue
             try:
@@ -64,9 +79,9 @@ def stitch_region(zoom: int, tx0: int, tx1: int, ty0: int, ty1: int, tile_dir: P
 def make_crop(zoom: int, xmin: float, xmax: float, zmin: float, zmax: float,
               tile_dir: Path, scale: float = 1.0) -> tuple[Image.Image, dict]:
     # Affine fit from three local points to tile pixel space.
-    p0 = local_to_tile_px(xmin, zmin, zoom)
-    px = local_to_tile_px(xmax, zmin, zoom)
-    pz = local_to_tile_px(xmin, zmax, zoom)
+    p0 = tile_px(xmin, zmin, zoom)
+    px = tile_px(xmax, zmin, zoom)
+    pz = tile_px(xmin, zmax, zoom)
     ax = (px[0] - p0[0]) / (xmax - xmin)
     ay = (px[1] - p0[1]) / (xmax - xmin)
     bx = (pz[0] - p0[0]) / (zmax - zmin)
@@ -208,6 +223,7 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--z", type=int, default=19)
     ap.add_argument("--dir", default="data/imagery")
+    ap.add_argument("--source", choices=["yandex", "google"], default="yandex")
     ap.add_argument("--xmin", type=float, required=True)
     ap.add_argument("--xmax", type=float, required=True)
     ap.add_argument("--zmin", type=float, required=True)
@@ -218,7 +234,9 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
 
-    tile_dir = Path(args.dir)
+    global SOURCE
+    SOURCE = args.source
+    tile_dir = Path(args.dir) / "google" if args.source == "google" else Path(args.dir)
     img, meta = make_crop(args.z, args.xmin, args.xmax, args.zmin, args.zmax, tile_dir, args.scale)
     if args.overlay:
         root = Path(__file__).resolve().parents[2]
