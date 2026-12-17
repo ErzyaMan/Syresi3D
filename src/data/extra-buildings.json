@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750; south-west outer x -300..0, z 450..750; south-west farm x -300..0, z 750..1050; south-west fields 2 x 0..300, z 750..1050. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750; south-west outer x -300..0, z 450..750; south-west farm x -300..0, z 750..1050; south-west fields 2 x 0..300, z 750..1050; north-west outer x -300..0, z -450..-150. Local metres: x east, z south; rings are open.",
   "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1350 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -19,9 +19,10 @@
     { "xmin": 0, "xmax": 300, "zmin": 450, "zmax": 750 },
     { "xmin": -300, "xmax": 0, "zmin": 450, "zmax": 750 },
     { "xmin": -300, "xmax": 0, "zmin": 750, "zmax": 1050 },
-    { "xmin": 0, "xmax": 300, "zmin": 750, "zmax": 1050 }
+    { "xmin": 0, "xmax": 300, "zmin": 750, "zmax": 1050 },
+    { "xmin": -300, "xmax": 0, "zmin": -450, "zmax": -150 }
   ],
-  "count": 233,
+  "count": 242,
   "buildings": [
     {
       "id": "x-barn-0256n",
@@ -2119,6 +2120,87 @@
       "eaveHeight": 2.2,
       "roofPitch": 0.2,
       "ring": [[-144.8, 901.8], [-124.5, 920.5], [-129.6, 926.0], [-149.9, 907.3]]
+    },
+    {
+      "id": "x-barn-146-293",
+      "kind": "barn",
+      "roofColor": "#a08a76",
+      "wallColor": "#8a7b6c",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.3,
+      "ring": [[-142.4, -299.9], [-135.3, -291.4], [-143.6, -285.0], [-152.3, -288.6]]
+    },
+    {
+      "id": "x-shed-154-281",
+      "kind": "shed",
+      "roofColor": "#c8dbe5",
+      "wallColor": "#a9b7bd",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[-150.5, -287.2], [-146.3, -281.0], [-157.8, -274.6], [-160.6, -280.5]]
+    },
+    {
+      "id": "x-shed-269-307",
+      "kind": "shed",
+      "roofColor": "#8f5a52",
+      "wallColor": "#8f8478",
+      "eaveHeight": 2.2,
+      "roofPitch": 0.26,
+      "ring": [[-273.6, -305.0], [-269.0, -311.6], [-264.4, -308.6], [-268.1, -300.3]]
+    },
+    {
+      "id": "x-shed-118-341",
+      "kind": "shed",
+      "roofColor": "#8c5a52",
+      "wallColor": "#90857a",
+      "eaveHeight": 2.2,
+      "roofPitch": 0.26,
+      "ring": [[-122.3, -342.6], [-117.5, -345.3], [-115.0, -340.8], [-120.0, -338.6]]
+    },
+    {
+      "id": "x-shed-102-344",
+      "kind": "shed",
+      "roofColor": "#9a786c",
+      "wallColor": "#93877c",
+      "eaveHeight": 2.1,
+      "roofPitch": 0.24,
+      "ring": [[-104.6, -345.2], [-102.3, -347.1], [-99.7, -343.0], [-102.0, -341.1]]
+    },
+    {
+      "id": "x-shed-158-356",
+      "kind": "shed",
+      "roofColor": "#8f5a50",
+      "wallColor": "#94877a",
+      "eaveHeight": 2.4,
+      "roofPitch": 0.3,
+      "ring": [[-157.3, -361.4], [-152.6, -355.4], [-154.8, -350.6], [-163.0, -356.2]]
+    },
+    {
+      "id": "x-barn-39-363",
+      "kind": "barn",
+      "roofColor": "#c58c6e",
+      "wallColor": "#b09a86",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.3,
+      "ring": [[-45.3, -361.4], [-37.2, -369.1], [-33.5, -360.5], [-39.4, -357.9]]
+    },
+    {
+      "id": "x-shed-21-379",
+      "kind": "shed",
+      "roofColor": "#8f5a50",
+      "wallColor": "#94877a",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[-27.4, -378.8], [-17.3, -385.4], [-12.8, -378.4], [-21.0, -373.6]]
+    },
+    {
+      "id": "x-shed-296-320",
+      "kind": "shed",
+      "roofColor": "#9c7f72",
+      "wallColor": "#8d8177",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[-298.7, -326.3], [-293.5, -323.2], [-292.9, -314.6], [-299.6, -318.2]]
     }
   ]
 }
