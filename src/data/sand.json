@@ -1,11 +1,18 @@
 {
-  "source": "Yandex satellite z19. No sandy beaches, spits or gully banks fall inside the traced village squares (pilot x 300..600, z 150..450; west x 0..300, z 150..450) — they lie along the Sura outside them; the layer is rendered by the same patch builder and is filled by the floodplain squares.",
-  "square": { "xmin": 0, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19. Pale sandy outcrop in the north-east field (x 810..846, z 175..203) traced as a bank; no beaches or spits inside the traced village squares (pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450) — the Sura floodplain beaches lie outside them and are filled by the floodplain squares.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
-    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 }
+    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
   ],
-  "count": 0,
-  "kinds": {},
-  "areas": []
+  "count": 1,
+  "kinds": { "bank": 1 },
+  "areas": [
+    {
+      "id": "s-e-ne-bank",
+      "kind": "bank",
+      "ring": [[812, 178], [820, 175], [832, 178], [843, 183], [846, 192], [840, 199], [832, 203], [822, 199], [817, 190], [810, 185]]
+    }
+  ]
 }

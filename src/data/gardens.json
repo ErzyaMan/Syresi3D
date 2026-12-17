@@ -1,12 +1,13 @@
 {
-  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 600, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
-    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 }
+    { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
   ],
-  "count": 14,
-  "kinds": { "allotment": 7, "tilled": 5, "rough": 2 },
+  "count": 19,
+  "kinds": { "allotment": 8, "tilled": 9, "rough": 2 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -77,6 +78,31 @@
       "id": "g-w-se-allotment",
       "kind": "allotment",
       "ring": [[163, 322], [210, 322], [225, 338], [250, 340], [300, 344], [300, 450], [163, 450]]
+    },
+    {
+      "id": "g-e-north-strips",
+      "kind": "tilled",
+      "ring": [[598, 193], [620, 186], [645, 179], [647, 183], [622, 191], [600, 198]]
+    },
+    {
+      "id": "g-e-north-plot",
+      "kind": "tilled",
+      "ring": [[592, 203], [615, 196], [624, 204], [612, 214], [596, 212]]
+    },
+    {
+      "id": "g-e-plough-north",
+      "kind": "tilled",
+      "ring": [[643, 222], [652, 228], [649, 244], [640, 252], [617, 255], [606, 247], [622, 233]]
+    },
+    {
+      "id": "g-e-plough-east",
+      "kind": "tilled",
+      "ring": [[687.5, 358.0], [746.0, 327.5], [752.0, 333.0], [751.0, 342.0], [696.0, 371.5], [688.5, 369.0]]
+    },
+    {
+      "id": "g-e-east-beds",
+      "kind": "allotment",
+      "ring": [[726, 372], [766, 370], [792, 376], [797, 400], [790, 442], [765, 448], [736, 445], [726, 415]]
     }
   ]
 }

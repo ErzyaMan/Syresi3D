@@ -42,7 +42,8 @@ const sand = sandJson as unknown as PatchData;
 const HEX = /^#[0-9a-f]{6}$/i;
 const PILOT = { xmin: 300, xmax: 600, zmin: 150, zmax: 450 };
 const WEST = { xmin: 0, xmax: 300, zmin: 150, zmax: 450 };
-const SQUARES = [PILOT, WEST];
+const EAST = { xmin: 600, xmax: 900, zmin: 150, zmax: 450 };
+const SQUARES = [PILOT, WEST, EAST];
 
 function ringArea(ring: Point[]): number {
   let sum = 0;
@@ -207,9 +208,15 @@ describe('gardens, yards and sand data (pilot square)', () => {
     expect(counts).toEqual(yards.kinds);
   });
 
-  it('sand layer is empty in the village-core pilot and accepts sand kinds', () => {
-    expect(sand.areas).toEqual([]);
-    expect(sand.count).toBe(0);
+  it('sand holds the traced north-east outcrop and accepts sand kinds', () => {
+    expect(sand.areas.length).toBe(sand.count);
+    expect(sand.count).toBeGreaterThanOrEqual(1);
+    for (const area of sand.areas) {
+      expect(PATCH_PALETTES.sand[area.kind], `${area.id} kind ${area.kind}`).toBeDefined();
+      expect(area.ring.length).toBeGreaterThanOrEqual(4);
+      expect(insidePilot(area.ring), `${area.id} outside traced squares`).toBe(true);
+      expect(ringArea(area.ring)).toBeGreaterThanOrEqual(40);
+    }
     expect(patchColor('sand', 'beach', 's1')).not.toBeNull();
     expect(patchColor('sand', 'unknown', 's1')).toBeNull();
     expect(patchColor('gardens', 'tilled', 'g1')).not.toBe(patchColor('gardens', 'allotment', 'g1'));
@@ -245,7 +252,7 @@ describe('extras rendering and collisions', () => {
     expect(model.extras).not.toBeNull();
     expect(model.gardens).not.toBeNull();
     expect(model.yards).not.toBeNull();
-    expect(model.sand).toBeNull();
+    expect(model.sand).not.toBeNull();
     expect(model.buildings.length).toBeGreaterThan(300);
   });
 
