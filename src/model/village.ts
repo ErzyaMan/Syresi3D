@@ -276,7 +276,7 @@ export function buildVillage(
   const bridge = kalyaBridge(data, details?.roadWidths?.widths);
   group.add(buildGround(terrain, waterLevels));
   if (details?.landuse && details.landuse.areas.length > 0) {
-    group.add(buildLanduse(details.landuse, terrain));
+    group.add(buildLanduse(details.landuse, terrain, waterLevels));
   }
   // Satellite-traced ground patches sit above the broad land-use fills.
   const gardens = details?.gardens ? buildPatches('gardens', details.gardens, terrain) : null;

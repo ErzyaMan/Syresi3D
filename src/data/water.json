@@ -1,0 +1,29 @@
+{
+  "source": "Yandex satellite z18/z19: old-bed oxbow lakes and reed-channel pools in the Sura floodplain that are missing from OSM (floodplain square x 2100..2700, z 200..700). Ring coords are local metres: x east, z south; rings are open.",
+  "square": { "xmin": 2100, "xmax": 2700, "zmin": 200, "zmax": 700 },
+  "squares": [
+    { "xmin": 2100, "xmax": 2700, "zmin": 200, "zmax": 700 }
+  ],
+  "count": 3,
+  "kinds": { "oxbow": 3 },
+  "areas": [
+    {
+      "id": "w-old-bed-south",
+      "kind": "oxbow",
+      "note": "open dark pool at the south end of the overgrown oval oxbow",
+      "ring": [[2140, 285], [2152, 283], [2163, 288], [2168, 298], [2167, 310], [2162, 320], [2153, 324], [2142, 321], [2136, 311], [2135, 297]]
+    },
+    {
+      "id": "w-reedy-channel",
+      "kind": "oxbow",
+      "note": "pale-green duckweed-covered channel east of the oval oxbow",
+      "ring": [[2287, 252], [2293, 246], [2305, 241], [2320, 237], [2338, 234], [2355, 232], [2375, 231], [2390, 231], [2405, 233], [2417, 239], [2423, 247], [2421, 256], [2410, 261], [2394, 260], [2378, 259], [2362, 262], [2348, 268], [2335, 272], [2320, 270], [2305, 265], [2294, 259]]
+    },
+    {
+      "id": "w-oxbow-long",
+      "kind": "oxbow",
+      "note": "dark elongated oxbow lake south of the forest island",
+      "ring": [[2574, 596], [2584, 592], [2596, 595], [2608, 600], [2617, 607], [2624, 616], [2630, 625], [2634, 634], [2638, 642], [2637, 650], [2630, 654], [2620, 651], [2610, 645], [2601, 639], [2594, 631], [2587, 623], [2580, 615], [2575, 607], [2570, 602]]
+    }
+  ]
+}

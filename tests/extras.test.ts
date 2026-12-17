@@ -48,6 +48,11 @@ const SOUTH = { xmin: 300, xmax: 600, zmin: 450, zmax: 750 };
 const NORTH = { xmin: 300, xmax: 600, zmin: -150, zmax: 150 };
 const NORTH_WEST = { xmin: 0, xmax: 300, zmin: -150, zmax: 150 };
 const SQUARES = [PILOT, WEST, EAST, SOUTH_EAST, SOUTH, NORTH, NORTH_WEST];
+// Sura floodplain squares (outside the village grid) where beaches and sand spits are traced.
+const FLOODPLAIN_SQUARES = [
+  { xmin: 3500, xmax: 3850, zmin: 400, zmax: 1500 },
+  { xmin: 3700, xmax: 4950, zmin: -850, zmax: 500 },
+];
 
 function ringArea(ring: Point[]): number {
   let sum = 0;
@@ -73,10 +78,12 @@ function bounds(ring: Point[]): { minX: number; maxX: number; minZ: number; maxZ
   return { minX, maxX, minZ, maxZ };
 }
 
-function insidePilot(ring: Point[], tolerance = 0.01): boolean {
+type Square = { xmin: number; xmax: number; zmin: number; zmax: number };
+
+function insideSquares(ring: Point[], squares: Square[], tolerance = 0.01): boolean {
   // Every vertex must lie in one of the traced squares (adjacent squares share an edge).
   return ring.every(([x, z]) =>
-    SQUARES.some(
+    squares.some(
       (s) =>
         x >= s.xmin - tolerance &&
         x <= s.xmax + tolerance &&
@@ -84,6 +91,10 @@ function insidePilot(ring: Point[], tolerance = 0.01): boolean {
         z <= s.zmax + tolerance,
     ),
   );
+}
+
+function insidePilot(ring: Point[], tolerance = 0.01): boolean {
+  return insideSquares(ring, SQUARES, tolerance);
 }
 
 // Projected OSM footprints with bounds, built once to keep the sampling below fast.
@@ -224,16 +235,41 @@ describe('gardens, yards and sand data (pilot square)', () => {
     expect(counts).toEqual(yards.kinds);
   });
 
-  it('sand holds the traced north-east outcrop and accepts sand kinds', () => {
+  it('sand holds the traced village banks and floodplain beaches, staying out of OSM water', () => {
     expect(sand.areas.length).toBe(sand.count);
     expect(sand.count).toBeGreaterThanOrEqual(1);
+    const counts: Record<string, number> = {};
     for (const area of sand.areas) {
       expect(PATCH_PALETTES.sand[area.kind], `${area.id} kind ${area.kind}`).toBeDefined();
+      counts[area.kind] = (counts[area.kind] ?? 0) + 1;
       expect(area.ring.length).toBeGreaterThanOrEqual(4);
-      expect(insidePilot(area.ring), `${area.id} outside traced squares`).toBe(true);
-      expect(ringArea(area.ring)).toBeGreaterThanOrEqual(40);
+      expect(insideSquares(area.ring, [...SQUARES, ...FLOODPLAIN_SQUARES]), `${area.id} outside traced squares`).toBe(true);
+      expect(ringArea(area.ring), `${area.id} area`).toBeGreaterThanOrEqual(40);
     }
+    expect(counts).toEqual(sand.kinds);
+    expect(sand.areas.some((a) => a.kind === 'spit')).toBe(true);
+    expect(sand.areas.some((a) => a.kind === 'beach')).toBe(true);
+
+    // Sand patches must not sink under the lowered OSM water beds: keep at most a
+    // trace of shoreline rounding inside OSM water polygons.
+    const waterRings = village.waterAreas.flatMap((w) => w.rings.map((r) => projectRing(r).slice(0, -1)));
+    for (const area of sand.areas) {
+      const b = bounds(area.ring);
+      let inside = 0;
+      let total = 0;
+      for (let x = b.minX + 0.5; x < b.maxX; x += 1) {
+        for (let z = b.minZ + 0.5; z < b.maxZ; z += 1) {
+          const p: Point = [x, z];
+          if (!pointInRing(p, area.ring)) continue;
+          total++;
+          if (waterRings.some((w) => pointInRing(p, w))) inside++;
+        }
+      }
+      expect(total === 0 ? 0 : inside / total, `${area.id} inside OSM water`).toBeLessThanOrEqual(0.02);
+    }
+
     expect(patchColor('sand', 'beach', 's1')).not.toBeNull();
+    expect(patchColor('sand', 'spit', 's1')).not.toBeNull();
     expect(patchColor('sand', 'unknown', 's1')).toBeNull();
     expect(patchColor('gardens', 'tilled', 'g1')).not.toBe(patchColor('gardens', 'allotment', 'g1'));
   });

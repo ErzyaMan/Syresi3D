@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Terrain } from '../geo/terrain.ts';
+import { pointInRing as pointInWaterRing, WATER_BED_DEPTH, type WaterLevel } from './ground.ts';
 
 // [x, z] local metres (x east, z south), ring is open (closing point omitted).
 export type LanduseRing = [number, number][];
@@ -56,9 +57,10 @@ const LANDUSE_LIFT = 0.07;
 /**
  * Land-use patches draped on the terrain. Each polygon is rasterised into a
  * 10 m grid of small quads whose corners sit on the real elevation, so fields
- * follow slopes instead of cutting through them.
+ * follow slopes instead of cutting through them. Inside water bodies the fill
+ * drops to the lowered bed, otherwise a wetland or wood fill would bury a pond.
  */
-export function buildLanduse(data: LanduseData, terrain: Terrain): THREE.Mesh {
+export function buildLanduse(data: LanduseData, terrain: Terrain, waterLevels: WaterLevel[] = []): THREE.Mesh {
   const positions: number[] = [];
   const colors: number[] = [];
   const cell = LANDUSE_CELL;
@@ -89,7 +91,13 @@ export function buildLanduse(data: LanduseData, terrain: Terrain): THREE.Mesh {
     const r0 = Math.floor(minZ / cell);
     const r1 = Math.ceil(maxZ / cell);
     const vertex = (x: number, z: number): void => {
-      positions.push(x, terrain.heightAt(x, z) + LANDUSE_LIFT, z);
+      let y = terrain.heightAt(x, z);
+      for (const w of waterLevels) {
+        for (const ring of w.rings) {
+          if (pointInWaterRing([x, z], ring)) y = Math.min(y, w.level - WATER_BED_DEPTH);
+        }
+      }
+      positions.push(x, y + LANDUSE_LIFT, z);
       colors.push(r, g, b);
     };
     for (let iz = r0; iz < r1; iz++) {
