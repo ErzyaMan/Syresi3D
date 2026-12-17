@@ -45,7 +45,8 @@ const WEST = { xmin: 0, xmax: 300, zmin: 150, zmax: 450 };
 const EAST = { xmin: 600, xmax: 900, zmin: 150, zmax: 450 };
 const SOUTH_EAST = { xmin: 600, xmax: 900, zmin: 450, zmax: 750 };
 const SOUTH = { xmin: 300, xmax: 600, zmin: 450, zmax: 750 };
-const SQUARES = [PILOT, WEST, EAST, SOUTH_EAST, SOUTH];
+const NORTH = { xmin: 300, xmax: 600, zmin: -150, zmax: 150 };
+const SQUARES = [PILOT, WEST, EAST, SOUTH_EAST, SOUTH, NORTH];
 
 function ringArea(ring: Point[]): number {
   let sum = 0;
@@ -84,17 +85,29 @@ function insidePilot(ring: Point[], tolerance = 0.01): boolean {
   );
 }
 
+// Projected OSM footprints with bounds, built once to keep the sampling below fast.
+const OSM_FOOTPRINTS = village.buildings.map((b) => {
+  const ring = projectRing(b.ring).slice(0, -1);
+  return { ring, ...bounds(ring) };
+});
+
 // Fraction of `ring` samples (0.5 m grid) that fall inside any OSM footprint.
 function osmOverlap(ring: Point[]): number {
-  const osm = village.buildings.map((b) => projectRing(b.ring).slice(0, -1));
   const b = bounds(ring);
   let inside = 0;
   let total = 0;
   for (let x = b.minX + 0.25; x < b.maxX; x += 0.5) {
     for (let z = b.minZ + 0.25; z < b.maxZ; z += 0.5) {
-      if (!pointInRing([x, z], ring)) continue;
+      const p: Point = [x, z];
+      if (!pointInRing(p, ring)) continue;
       total++;
-      if (osm.some((footprint) => pointInRing([x, z], footprint))) inside++;
+      if (
+        OSM_FOOTPRINTS.some(
+          (f) => x >= f.minX && x <= f.maxX && z >= f.minZ && z <= f.maxZ && pointInRing(p, f.ring),
+        )
+      ) {
+        inside++;
+      }
     }
   }
   return total === 0 ? 0 : inside / total;
@@ -137,7 +150,7 @@ describe('extra buildings data (pilot square)', () => {
     for (const b of extraBuildings.buildings) {
       expect(osmOverlap(b.ring), `${b.id} overlaps OSM`).toBeLessThanOrEqual(0.02);
     }
-  });
+  }, 20000);
 
   it('keeps traced structures disjoint from each other', () => {
     const all = [

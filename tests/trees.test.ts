@@ -39,7 +39,7 @@ describe('tree points from satellite', () => {
     // Both kinds are present: mostly deciduous with a conifer minority.
     expect(deciduous).toBeGreaterThan(conifer);
     expect(conifer).toBeGreaterThan(500);
-  });
+  }, 20000);
 
   it('never places a tree inside a mapped water area', () => {
     const pond = village.waterAreas.find((w) => w.id === 'way/1472946307')!;

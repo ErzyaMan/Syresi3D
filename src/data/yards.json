@@ -1,15 +1,16 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
-    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 }
+    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
+    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 }
   ],
-  "count": 14,
-  "kinds": { "earth": 14 },
+  "count": 18,
+  "kinds": { "earth": 18 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -80,6 +81,26 @@
       "id": "y-s-yard-0208",
       "kind": "earth",
       "ring": [[569, 464], [578, 462], [583, 469], [576, 477], [567, 473]]
+    },
+    {
+      "id": "y-n-yard-0264",
+      "kind": "earth",
+      "ring": [[429, 2], [436, 1], [437, 9], [430, 11]]
+    },
+    {
+      "id": "y-n-yard-0260",
+      "kind": "earth",
+      "ring": [[368, 88], [380, 86], [384, 92], [374, 96], [366, 93]]
+    },
+    {
+      "id": "y-n-yard-0259",
+      "kind": "earth",
+      "ring": [[456, 62], [465, 58.5], [471, 64], [466, 70], [457, 68]]
+    },
+    {
+      "id": "y-n-yard-0258",
+      "kind": "earth",
+      "ring": [[458, 119], [466, 123], [465, 129], [457, 128]]
     }
   ]
 }

@@ -1,14 +1,15 @@
 {
-  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
+  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
-    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 }
+    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
+    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 }
   ],
-  "count": 4,
+  "count": 5,
   "greenhouses": [
     {
       "id": "gh-film-421",
@@ -45,6 +46,15 @@
       "height": 2.0,
       "note": "pale bluish tunnel strips in the garden belt north-east of house 0232",
       "ring": [[249.0, 228.2], [253.6, 224.8], [255.2, 227.0], [250.4, 230.6]]
+    },
+    {
+      "id": "gh-n-field-498",
+      "kind": "film",
+      "roofColor": "#dcebd6",
+      "wallColor": "#c6d4c0",
+      "height": 2.1,
+      "note": "pale translucent tunnel strip inside the ploughed plot north of house 0265",
+      "ring": [[494.0, 27.2], [501.5, 23.6], [502.6, 25.8], [495.2, 29.4]]
     }
   ]
 }

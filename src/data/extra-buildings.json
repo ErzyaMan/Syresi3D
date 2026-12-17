@@ -1,14 +1,15 @@
 {
-  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
+  "source": "Yandex satellite z19; traced outlines of outbuildings absent from OSM. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
-    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 }
+    { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
+    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 }
   ],
-  "count": 89,
+  "count": 105,
   "buildings": [
     {
       "id": "x-barn-0256n",
@@ -810,6 +811,150 @@
       "eaveHeight": 2.5,
       "roofPitch": 0.3,
       "ring": [[487.0, 736.5], [499.0, 735.0], [510.0, 744.5], [507.5, 749.8], [502.0, 745.0], [495.0, 738.5]]
+    },
+    {
+      "id": "x-annex-0263nw",
+      "kind": "barn",
+      "roofColor": "#cfd6d6",
+      "wallColor": "#a8aeab",
+      "eaveHeight": 2.4,
+      "roofPitch": 0.28,
+      "ring": [[390.8, 11.2], [396.0, 8.0], [399.5, 12.2], [397.5, 14.2], [393.5, 16.0], [390.3, 13.8]]
+    },
+    {
+      "id": "x-annex-0264n",
+      "kind": "barn",
+      "roofColor": "#ccd7de",
+      "wallColor": "#a7b0b4",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.32,
+      "ring": [[409.5, -11.5], [416.5, -15.5], [422.0, -9.5], [421.3, -3.4], [416.2, -2.4], [410.0, -9.0]]
+    },
+    {
+      "id": "x-annex-0264w",
+      "kind": "barn",
+      "roofColor": "#9c6a5c",
+      "wallColor": "#a69182",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.34,
+      "ring": [[407.5, -3.2], [412.5, -2.8], [415.8, 2.0], [415.0, 8.0], [409.5, 8.0], [406.2, 3.0]]
+    },
+    {
+      "id": "x-annex-0265nw",
+      "kind": "barn",
+      "roofColor": "#b9c8d2",
+      "wallColor": "#a3aeb3",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.3,
+      "ring": [[431.5, -21.5], [445.0, -23.0], [448.0, -18.6], [435.0, -10.8], [430.8, -16.0]]
+    },
+    {
+      "id": "x-shed-456-6",
+      "kind": "shed",
+      "roofColor": "#aebcc4",
+      "wallColor": "#98a1a4",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[453.8, -10.5], [458.5, -9.5], [459.5, -3.5], [455.0, -2.8], [452.8, -6.5]]
+    },
+    {
+      "id": "x-annex-0259e",
+      "kind": "barn",
+      "roofColor": "#a9b8c0",
+      "wallColor": "#98a2a5",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.3,
+      "ring": [[452.5, 46.5], [458.0, 45.5], [463.0, 50.5], [463.5, 57.5], [460.5, 60.5], [455.0, 59.0], [451.8, 53.5], [451.5, 49.5]]
+    },
+    {
+      "id": "x-annex-0259n",
+      "kind": "barn",
+      "roofColor": "#9fadb6",
+      "wallColor": "#939da0",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.3,
+      "ring": [[446.5, 39.0], [451.0, 36.2], [455.5, 40.5], [456.0, 44.2], [452.0, 44.8], [448.2, 43.5], [445.8, 41.5]]
+    },
+    {
+      "id": "x-annex-0259w",
+      "kind": "barn",
+      "roofColor": "#9a6356",
+      "wallColor": "#a58f80",
+      "eaveHeight": 2.5,
+      "roofPitch": 0.34,
+      "ring": [[438.5, 35.5], [443.8, 35.2], [445.0, 38.8], [444.2, 41.5], [441.0, 43.0], [438.0, 40.8], [437.0, 38.0]]
+    },
+    {
+      "id": "x-annex-0258nw",
+      "kind": "barn",
+      "roofColor": "#9fb2bf",
+      "wallColor": "#96a1a6",
+      "eaveHeight": 2.7,
+      "roofPitch": 0.3,
+      "ring": [[469.5, 106.5], [477.5, 99.0], [486.0, 97.2], [486.2, 101.0], [483.5, 105.0], [481.0, 106.8], [474.5, 109.3], [470.0, 112.3]]
+    },
+    {
+      "id": "x-annex-0258ne",
+      "kind": "barn",
+      "roofColor": "#98604f",
+      "wallColor": "#a48d7d",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.34,
+      "ring": [[487.8, 97.0], [493.5, 94.2], [498.5, 98.5], [499.5, 104.0], [494.5, 106.5], [489.5, 103.0], [487.2, 100.5]]
+    },
+    {
+      "id": "x-shed-498-111",
+      "kind": "shed",
+      "roofColor": "#d8dfe0",
+      "wallColor": "#b0b7b8",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.26,
+      "ring": [[495.5, 107.5], [500.5, 108.0], [501.0, 113.5], [496.5, 114.0]]
+    },
+    {
+      "id": "x-annex-0257e",
+      "kind": "barn",
+      "roofColor": "#c9cfcc",
+      "wallColor": "#a4aaa7",
+      "eaveHeight": 2.4,
+      "roofPitch": 0.28,
+      "ring": [[490.2, 129.0], [495.5, 127.5], [496.8, 133.0], [495.0, 137.5], [490.5, 136.5], [489.8, 132.5]]
+    },
+    {
+      "id": "x-shed-460-133",
+      "kind": "shed",
+      "roofColor": "#96786a",
+      "wallColor": "#9f9388",
+      "eaveHeight": 2.2,
+      "roofPitch": 0.28,
+      "ring": [[458.3, 130.0], [461.5, 129.5], [462.2, 133.5], [460.8, 135.5], [458.2, 134.0]]
+    },
+    {
+      "id": "x-annex-0261w",
+      "kind": "barn",
+      "roofColor": "#9a6a5e",
+      "wallColor": "#a69081",
+      "eaveHeight": 2.6,
+      "roofPitch": 0.34,
+      "ring": [[335.2, 53.5], [340.8, 53.8], [345.0, 60.5], [343.5, 64.2], [337.2, 63.8], [334.2, 58.0]]
+    },
+    {
+      "id": "x-shed-327-55",
+      "kind": "shed",
+      "roofColor": "#b6c5cd",
+      "wallColor": "#9ea8ab",
+      "eaveHeight": 2.3,
+      "roofPitch": 0.28,
+      "ring": [[323.2, 52.0], [329.5, 51.5], [330.2, 56.5], [326.0, 59.0], [323.0, 55.5]]
+    },
+    {
+      "id": "x-annex-0260e",
+      "kind": "barn",
+      "roofColor": "#b3bfc5",
+      "wallColor": "#9da5a7",
+      "eaveHeight": 2.4,
+      "roofPitch": 0.28,
+      "ring": [[373.8, 77.6], [379.5, 75.5], [381.8, 80.0], [380.0, 84.5], [375.4, 84.0], [375.0, 81.5]]
     }
   ]
 }
