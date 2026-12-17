@@ -50,7 +50,22 @@ const SOUTH_FIELDS = { xmin: 300, xmax: 600, zmin: 750, zmax: 1050 };
 const SOUTH = { xmin: 300, xmax: 600, zmin: 450, zmax: 750 };
 const NORTH = { xmin: 300, xmax: 600, zmin: -150, zmax: 150 };
 const NORTH_WEST = { xmin: 0, xmax: 300, zmin: -150, zmax: 150 };
-const SQUARES = [PILOT, WEST, EAST, SOUTH_EAST, SOUTH_OUTER, SOUTH_EAST_OUTER, SOUTH_FIELDS, SOUTH, NORTH, NORTH_WEST];
+const WEST_OUTER = { xmin: -300, xmax: 0, zmin: -150, zmax: 150 };
+const WEST_FIELDS = { xmin: -300, xmax: 0, zmin: 150, zmax: 450 };
+const SQUARES = [
+  PILOT,
+  WEST,
+  EAST,
+  SOUTH_EAST,
+  SOUTH_OUTER,
+  SOUTH_EAST_OUTER,
+  SOUTH_FIELDS,
+  SOUTH,
+  NORTH,
+  NORTH_WEST,
+  WEST_OUTER,
+  WEST_FIELDS,
+];
 // Sura floodplain squares (outside the village grid) where beaches and sand spits are traced.
 const FLOODPLAIN_SQUARES = [
   { xmin: 3500, xmax: 3850, zmin: 400, zmax: 1500 },

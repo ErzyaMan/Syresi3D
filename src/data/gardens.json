@@ -1,6 +1,6 @@
 {
-  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 1200, "zmin": -150, "zmax": 1050 },
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1050 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
@@ -11,10 +11,12 @@
     { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 },
     { "xmin": 600, "xmax": 900, "zmin": 750, "zmax": 1050 },
     { "xmin": 900, "xmax": 1200, "zmin": 750, "zmax": 1050 },
-    { "xmin": 300, "xmax": 600, "zmin": 750, "zmax": 1050 }
+    { "xmin": 300, "xmax": 600, "zmin": 750, "zmax": 1050 },
+    { "xmin": -300, "xmax": 0, "zmin": -150, "zmax": 150 },
+    { "xmin": -300, "xmax": 0, "zmin": 150, "zmax": 450 }
   ],
-  "count": 62,
-  "kinds": { "allotment": 23, "tilled": 34, "rough": 5 },
+  "count": 64,
+  "kinds": { "allotment": 24, "tilled": 35, "rough": 5 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -325,6 +327,16 @@
       "id": "g-s0-east-allotment-2",
       "kind": "allotment",
       "ring": [[562, 872], [592, 866], [598, 896], [570, 906], [560, 896]]
+    },
+    {
+      "id": "g-w1-d-tilled",
+      "kind": "tilled",
+      "ring": [[-265, 16], [-246, 12], [-238, 21], [-250, 27], [-262, 26]]
+    },
+    {
+      "id": "g-w1-c-allotment",
+      "kind": "allotment",
+      "ring": [[-46, -36], [-32, -38], [-26, -25], [-40, -22]]
     }
   ]
 }
