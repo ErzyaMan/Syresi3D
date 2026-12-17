@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750; south-west outer x -300..0, z 450..750. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150; south outer x 600..900, z 750..1050; south-east outer x 900..1200, z 750..1050; south fields x 300..600, z 750..1050; west outer x -300..0, z -150..150; west fields x -300..0, z 150..450; south outer 2 x 600..900, z 1050..1350; south-east outer 2 x 900..1200, z 1050..1350; south-west x 0..300, z 450..750; south-west outer x -300..0, z 450..750; south-west farm x -300..0, z 750..1050; south-west fields 2 x 0..300, z 750..1050. Local metres: x east, z south; rings are open.",
   "square": { "xmin": -300, "xmax": 1200, "zmin": -150, "zmax": 1350 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -17,10 +17,12 @@
     { "xmin": 600, "xmax": 900, "zmin": 1050, "zmax": 1350 },
     { "xmin": 900, "xmax": 1200, "zmin": 1050, "zmax": 1350 },
     { "xmin": 0, "xmax": 300, "zmin": 450, "zmax": 750 },
-    { "xmin": -300, "xmax": 0, "zmin": 450, "zmax": 750 }
+    { "xmin": -300, "xmax": 0, "zmin": 450, "zmax": 750 },
+    { "xmin": -300, "xmax": 0, "zmin": 750, "zmax": 1050 },
+    { "xmin": 0, "xmax": 300, "zmin": 750, "zmax": 1050 }
   ],
-  "count": 60,
-  "kinds": { "earth": 60 },
+  "count": 62,
+  "kinds": { "earth": 62 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -321,6 +323,16 @@
       "id": "y-wsw-yard-0192",
       "kind": "earth",
       "ring": [[-38, 520], [-18, 516], [-8, 528], [-14, 544], [-32, 546]]
+    },
+    {
+      "id": "y-swf-farm",
+      "kind": "earth",
+      "ring": [[-14, 802], [-8, 797], [12, 797], [20, 800], [30, 806], [38, 816], [46, 822], [47, 842], [40, 850], [30, 852], [27, 862], [16, 861], [4, 856], [-6, 842], [-11, 828], [-13, 815]]
+    },
+    {
+      "id": "y-sws-farmstead",
+      "kind": "earth",
+      "ring": [[73, 779], [77, 774], [85, 771], [92, 771], [97, 774], [100, 769], [106, 767], [108, 772], [105, 777], [101, 782], [98, 790], [99, 797], [96, 803], [90, 802], [85, 802], [80, 798], [76, 793], [74, 787]]
     }
   ]
 }
