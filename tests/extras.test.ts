@@ -43,7 +43,8 @@ const HEX = /^#[0-9a-f]{6}$/i;
 const PILOT = { xmin: 300, xmax: 600, zmin: 150, zmax: 450 };
 const WEST = { xmin: 0, xmax: 300, zmin: 150, zmax: 450 };
 const EAST = { xmin: 600, xmax: 900, zmin: 150, zmax: 450 };
-const SQUARES = [PILOT, WEST, EAST];
+const SOUTH_EAST = { xmin: 600, xmax: 900, zmin: 450, zmax: 750 };
+const SQUARES = [PILOT, WEST, EAST, SOUTH_EAST];
 
 function ringArea(ring: Point[]): number {
   let sum = 0;

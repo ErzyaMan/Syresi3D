@@ -1,18 +1,24 @@
 {
-  "source": "Yandex satellite z19. Pale sandy outcrop in the north-east field (x 810..846, z 175..203) traced as a bank; no beaches or spits inside the traced village squares (pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450) — the Sura floodplain beaches lie outside them and are filled by the floodplain squares.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19. Pale sandy outcrops traced as banks: north-east field (x 810..846, z 175..203) and the south-east field edge (x 841..863, z 462..484); no beaches or spits inside the traced village squares (pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750) — the Sura floodplain beaches lie outside them and are filled by the floodplain squares.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
   ],
-  "count": 1,
-  "kinds": { "bank": 1 },
+  "count": 2,
+  "kinds": { "bank": 2 },
   "areas": [
     {
       "id": "s-e-ne-bank",
       "kind": "bank",
       "ring": [[812, 178], [820, 175], [832, 178], [843, 183], [846, 192], [840, 199], [832, 203], [822, 199], [817, 190], [810, 185]]
+    },
+    {
+      "id": "s-se-ne-bank",
+      "kind": "bank",
+      "ring": [[842, 469], [850, 462], [861, 464], [863, 476], [856, 484], [848, 482], [841, 477]]
     }
   ]
 }

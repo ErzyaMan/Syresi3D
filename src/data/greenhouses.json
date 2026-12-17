@@ -1,10 +1,11 @@
 {
-  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19; pale translucent or white-roofed greenhouses in yards. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
   ],
   "count": 4,
   "greenhouses": [

@@ -1,13 +1,14 @@
 {
-  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
   ],
-  "count": 19,
-  "kinds": { "allotment": 8, "tilled": 9, "rough": 2 },
+  "count": 30,
+  "kinds": { "allotment": 12, "tilled": 14, "rough": 4 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -103,6 +104,61 @@
       "id": "g-e-east-beds",
       "kind": "allotment",
       "ring": [[726, 372], [766, 370], [792, 376], [797, 400], [790, 442], [765, 448], [736, 445], [726, 415]]
+    },
+    {
+      "id": "g-se-ne-beds",
+      "kind": "allotment",
+      "ring": [[800, 496], [812, 477], [827, 475], [834, 487], [825, 501], [806, 508]]
+    },
+    {
+      "id": "g-se-ne-strip-1",
+      "kind": "tilled",
+      "ring": [[822, 507], [850, 495], [870, 488], [874, 496], [850, 508], [826, 520], [820, 516]]
+    },
+    {
+      "id": "g-se-ne-strip-2",
+      "kind": "tilled",
+      "ring": [[799, 544], [869, 514], [887, 516], [886, 526], [812, 555], [800, 553]]
+    },
+    {
+      "id": "g-se-ne-strip-3",
+      "kind": "tilled",
+      "ring": [[829, 580], [860, 563], [872, 551], [879, 557], [870, 570], [840, 590], [828, 588]]
+    },
+    {
+      "id": "g-se-east-tilled",
+      "kind": "tilled",
+      "ring": [[856, 684], [876, 680], [882, 696], [870, 707], [856, 700]]
+    },
+    {
+      "id": "g-se-east-rough",
+      "kind": "rough",
+      "ring": [[808, 632], [850, 626], [890, 640], [890, 672], [860, 678], [835, 670], [812, 656]]
+    },
+    {
+      "id": "g-se-east-beds",
+      "kind": "allotment",
+      "ring": [[834, 712], [880, 710], [892, 728], [884, 748], [845, 748], [834, 735]]
+    },
+    {
+      "id": "g-se-west-tilled-1",
+      "kind": "tilled",
+      "ring": [[620, 612], [643, 607], [659, 634], [655, 650], [622, 654], [614, 632]]
+    },
+    {
+      "id": "g-se-west-allotment-1",
+      "kind": "allotment",
+      "ring": [[600, 650], [618, 645], [640, 652], [638, 684], [614, 692], [600, 684]]
+    },
+    {
+      "id": "g-se-west-allotment-2",
+      "kind": "allotment",
+      "ring": [[645, 656], [680, 652], [690, 672], [688, 694], [658, 700], [642, 686]]
+    },
+    {
+      "id": "g-se-west-rough",
+      "kind": "rough",
+      "ring": [[600, 705], [625, 700], [650, 715], [660, 750], [600, 750]]
     }
   ]
 }

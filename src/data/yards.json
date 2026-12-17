@@ -1,13 +1,14 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450. Local metres: x east, z south; rings are open.",
-  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 450 },
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750. Local metres: x east, z south; rings are open.",
+  "square": { "xmin": 0, "xmax": 900, "zmin": 150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
     { "xmin": 0, "xmax": 300, "zmin": 150, "zmax": 450 },
-    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 }
+    { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
+    { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 }
   ],
-  "count": 7,
-  "kinds": { "earth": 7 },
+  "count": 12,
+  "kinds": { "earth": 12 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -43,6 +44,31 @@
       "id": "y-e-yard-0250",
       "kind": "earth",
       "ring": [[662, 428], [668, 426], [677, 433], [678, 443], [672, 444], [664, 438], [661, 433]]
+    },
+    {
+      "id": "y-se-yard-0252",
+      "kind": "earth",
+      "ring": [[680, 474], [694, 471], [698, 485], [686, 493], [678, 486]]
+    },
+    {
+      "id": "y-se-yard-0204",
+      "kind": "earth",
+      "ring": [[660, 540], [670, 534], [678, 542], [674, 551], [663, 550]]
+    },
+    {
+      "id": "y-se-yard-0117",
+      "kind": "earth",
+      "ring": [[698, 548], [712, 541], [722, 546], [717, 557], [703, 559]]
+    },
+    {
+      "id": "y-se-yard-0119",
+      "kind": "earth",
+      "ring": [[756, 598], [768, 592], [778, 602], [772, 610], [759, 611]]
+    },
+    {
+      "id": "y-se-yard-0122",
+      "kind": "earth",
+      "ring": [[704, 674], [720, 670], [726, 680], [718, 690], [704, 686]]
     }
   ]
 }
