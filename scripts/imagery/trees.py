@@ -55,6 +55,7 @@ def main() -> None:
     ap.add_argument("--image", default="data/imagery/ya18_region.jpg")
     ap.add_argument("--meta", default=None)
     ap.add_argument("--village", default="src/data/village.json")
+    ap.add_argument("--water", default="", help="extra floodplain water JSON (default: water.json next to village)")
     ap.add_argument("--out", default="src/data/trees.json")
     ap.add_argument("--preview", default=None)
     ap.add_argument("--scale", type=float, default=0.4, help="working resolution relative to the stitched image")
@@ -114,6 +115,8 @@ def main() -> None:
 
     # --- Exclude OSM buildings, water and roads ---------------------------
     village = json.loads(Path(args.village).read_text(encoding="utf-8"))
+    water_path = Path(args.water) if args.water else Path(args.village).with_name("water.json")
+    extra_water = json.loads(water_path.read_text(encoding="utf-8")) if water_path.exists() else {"areas": []}
     excluded = np.zeros((h, w), dtype=np.uint8)
 
     def poly(points: list[tuple[float, float]], value: int = 255) -> None:
@@ -126,6 +129,18 @@ def main() -> None:
     for wa in village["waterAreas"]:
         for ring in wa["rings"]:
             poly([to_px(lat, lon) for lat, lon in ring])
+    # Extra water traced from satellite (local metres around the village centre).
+    for area in extra_water.get("areas", []):
+        ring = area.get("ring", [])
+        if len(ring) < 3:
+            continue
+        poly([
+            to_px(
+                CENTER[0] - z / METERS_PER_DEG_LAT,
+                CENTER[1] + x / METERS_PER_DEG_LON,
+            )
+            for x, z in ring
+        ])
     excluded = cv2.dilate(excluded, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
 
     roads = np.zeros((h, w), dtype=np.uint8)
