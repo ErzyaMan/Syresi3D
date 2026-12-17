@@ -95,8 +95,8 @@ def sample_bilinear(rgb: np.ndarray, px: float, py: float) -> np.ndarray | None:
     return c / 255.0
 
 
-def sample_line(line: list[tuple[float, float]], spacing: float, margin: float) -> list[tuple[float, float, float, float]]:
-    """Return stations (x, z, nx, nz) along a polyline with end margins excluded."""
+def sample_line(line: list[tuple[float, float]], spacing: float, margin: float) -> list[tuple[float, float, float, float, float]]:
+    """Return stations (x, z, nx, nz, distance) along a polyline with end margins excluded."""
     segs = []
     total = 0.0
     for i in range(len(line) - 1):
@@ -115,17 +115,18 @@ def sample_line(line: list[tuple[float, float]], spacing: float, margin: float) 
         for x, z, ux, uz, length in segs:
             if acc + length >= d:
                 t = d - acc
-                stations.append((x + ux * t, z + uz * t, -uz, ux))
+                stations.append((x + ux * t, z + uz * t, -uz, ux, d))
                 break
             acc += length
         d += spacing
     return stations
 
 
-def measure_road(road: dict, village: dict, tile_dir: Path) -> tuple[float | None, int, list[float]]:
+def measure_road(road: dict, village: dict, tile_dir: Path) -> tuple[float | None, int, list[float], float, list[tuple[float, float]]]:
     line = [project(lat, lon) for lat, lon in road["line"]]
     if len(line) < 2:
-        return None, 0, []
+        return None, 0, [], 0.0, []
+    total = sum(math.hypot(line[i + 1][0] - line[i][0], line[i + 1][1] - line[i][1]) for i in range(len(line) - 1))
     lats = [p[0] for p in road["line"]]
     lons = [p[1] for p in road["line"]]
     pad_lat, pad_lon = 0.00012, 0.00022  # ~13-14 m
@@ -151,8 +152,9 @@ def measure_road(road: dict, village: dict, tile_dir: Path) -> tuple[float | Non
 
     stations = sample_line(line, 2.5, 8.0)
     widths: list[float] = []
+    samples: list[tuple[float, float]] = []
     offsets = np.arange(-PROFILE_HALF, PROFILE_HALF + 0.001, PROFILE_STEP)
-    for cx, cz, nx, nz in stations:
+    for cx, cz, nx, nz, dist in stations:
         if any(math.hypot(cx - bx, cz - bz) < br for bx, bz, br in keep_out):
             continue
         skip = False
@@ -216,27 +218,61 @@ def measure_road(road: dict, village: dict, tile_dir: Path) -> tuple[float | Non
             continue
         if 1.0 <= width <= 11.0:
             widths.append(float(width))
+            samples.append((dist, float(width)))
     if len(widths) < 4:
-        return None, len(widths), widths
-    return float(np.median(widths)), len(widths), widths
+        return None, len(widths), widths, total, samples
+    return float(np.median(widths)), len(widths), widths, total, samples
+
+
+PROFILE_STEP_M = 4.0
+
+
+def road_profile(total: float, samples: list[tuple[float, float]], fallback: float, lo: float, hi: float) -> list[float]:
+    """Width every PROFILE_STEP_M metres along the road, smoothed and clamped to its class range."""
+    n = int(total // PROFILE_STEP_M) + 1
+    if n < 2:
+        return []
+    raw: list[float] = []
+    for i in range(n):
+        d = i * PROFILE_STEP_M
+        near = [(abs(ds - d), w) for ds, w in samples if abs(ds - d) <= 9.0]
+        if near:
+            near.sort()
+            closest = [w for _, w in near[:4]]
+            raw.append(float(np.median(closest)))
+        else:
+            raw.append(fallback)
+    # Moving average over neighbours so width changes gradually (no jumps at houses/junctions).
+    for _ in range(2):
+        sm = list(raw)
+        for i in range(n):
+            a = raw[max(0, i - 1)]
+            b = raw[i]
+            c = raw[min(n - 1, i + 1)]
+            sm[i] = (a + 2 * b + c) / 4.0
+        raw = sm
+    return [round(min(hi, max(lo, w)), 1) for w in raw]
 
 
 # Paved asphalt route: Октябрьская улица (tertiary ways 337559891,
 # 337559896 (bridge), 397063198, 397063199), its southern continuation
-# 163106425 + 1472946584 (the main road exits the village to the south-west)
-# and the paved service lane 1175000211 linking Октябрьская to the parallel
-# street. Everything else is unpaved: the residential streets, grass-grown
-# lane 1175000266, and dirt service roads and tracks.
+# 163106425 + 1472946584 (the main road exits the village to the south-west),
+# the paved service lane 1175000211 linking Октябрьская to the parallel
+# street and the paved lane 337559906 leading from Октябрьская to the church.
+# Everything else is unpaved: dirt service lane 1175000266 (borrowed as grass
+# in OSM; drawn brown so it reads as a dirt road), other service roads and tracks.
 ASPHALT_ROADS = {
     "337559891",
     "337559896",
+    "337559906",
     "397063198",
     "397063199",
     "163106425",
     "1472946584",
     "1175000211",
 }
-GRASS_ROADS = {"1175000266"}
+GRASS_ROADS: set[str] = set()
+DIRT_ROADS = {"1175000266"}
 
 
 def road_surface(road: dict) -> str:
@@ -246,6 +282,8 @@ def road_surface(road: dict) -> str:
         return "asphalt"
     if rid in GRASS_ROADS:
         return "grass"
+    if rid in DIRT_ROADS:
+        return "dirt"
     if hw in ("tertiary", "unclassified", "residential"):
         return "gravel"
     return "dirt"
@@ -262,12 +300,13 @@ def main() -> None:
     tile_dir = Path(args.dir)
     village = json.loads(Path(args.village).read_text(encoding="utf-8"))
     widths: dict[str, float] = {}
+    profiles: dict[str, list[float]] = {}
     stats = []
     fallback = 0
     for road in village["roads"]:
         if road["highway"] not in DEFAULT_WIDTHS:
             continue
-        raw, n, all_widths = measure_road(road, village, tile_dir)
+        raw, n, all_widths, total, samples = measure_road(road, village, tile_dir)
         default = DEFAULT_WIDTHS[road["highway"]]
         lo, hi = CLASS_RANGES[road["highway"]]
         if raw is None:
@@ -276,12 +315,17 @@ def main() -> None:
             continue
         value = round(min(hi, max(lo, raw)), 1)
         widths[str(road["id"])] = value
+        profile = road_profile(total, samples, value, lo, hi)
+        if len(profile) >= 2:
+            profiles[str(road["id"])] = profile
         stats.append((road["id"], road["highway"], value, n, raw, all_widths, "measured"))
 
     payload = {
-        "source": "median road width per OSM way measured on Yandex satellite cross-sections (z19, z18 fallback), clamped per highway class",
+        "source": "road width per OSM way measured on Yandex satellite cross-sections (z19, z18 fallback); widths = per-road median, profiles = smoothed width every 4 m along the road, clamped per highway class",
         "count": len(widths),
         "widths": widths,
+        "profileStep": PROFILE_STEP_M,
+        "profiles": profiles,
         "surfaces": {str(r["id"]): road_surface(r) for r in village["roads"]},
     }
     out = Path(args.out)

@@ -49,9 +49,9 @@ export const MAX_TRACK_WIDTH = 6;
 // Ribbons are resampled to ~4 m steps and refined adaptively where the ground
 // rises above a chord, so the drawn surface follows the visible terrain.
 export const RIBBON_STEP = 4;
-export const RIBBON_TOLERANCE = 0.05;
-const MAX_REFINE_DEPTH = 8;
-const MIN_STATION_SPACING = 0.4;
+export const RIBBON_TOLERANCE = 0.07;
+const MAX_REFINE_DEPTH = 6;
+const MIN_STATION_SPACING = 0.8;
 
 export function trackColor(kind: string): string {
   return TRACK_COLORS[kind as TrackKind] ?? TRACK_COLORS.dirt;
@@ -77,8 +77,16 @@ export function resampleLine(pts: Point[], step = RIBBON_STEP): Point[] {
   return out;
 }
 
+export type RibbonColor = [number, number, number];
+
+export function lineLength(pts: Point[]): number {
+  let total = 0;
+  for (let i = 0; i < pts.length - 1; i++) total += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+  return total;
+}
+
 // Half-width offset along the averaged normal of adjacent segments.
-function computeOffsets(pts: Point[], half: number): Point[] {
+function computeOffsets(pts: Point[], halfs: number[]): Point[] {
   const normals: Point[] = [];
   for (let i = 0; i < pts.length - 1; i++) {
     const dx = pts[i + 1][0] - pts[i][0];
@@ -100,7 +108,7 @@ function computeOffsets(pts: Point[], half: number): Point[] {
       nx /= len;
       nz /= len;
     }
-    const scale = half / Math.max(nx * n1[0] + nz * n1[1], 0.5);
+    const scale = halfs[i] / Math.max(nx * n1[0] + nz * n1[1], 0.5);
     offsets.push([nx * scale, nz * scale]);
   }
   return offsets;
@@ -111,15 +119,19 @@ interface Station {
   z: number;
   ox: number;
   oz: number;
+  s: number; // distance from the polyline start
 }
 
-// Ground heights at the left edge, centreline and right edge of a station.
-function stationHeights(s: Station, terrain: Terrain): [number, number, number] {
-  return [
-    terrain.heightAt(s.x + s.ox, s.z + s.oz),
-    terrain.heightAt(s.x, s.z),
-    terrain.heightAt(s.x - s.ox, s.z - s.oz),
-  ];
+// Ground heights of the lateral columns of a station, from the left edge to
+// the right edge. More than three columns keep wide roads draped on the
+// triangulated terrain instead of cutting across lateral crests.
+function stationHeights(s: Station, terrain: Terrain, columns: number): number[] {
+  const hs: number[] = [];
+  for (let k = 0; k < columns; k++) {
+    const u = 1 - (2 * k) / (columns - 1); // +1 left edge, 0 centre, -1 right edge
+    hs.push(terrain.heightAt(s.x + s.ox * u, s.z + s.oz * u));
+  }
+  return hs;
 }
 
 function stationAt(a: Station, b: Station, t: number): Station {
@@ -128,23 +140,25 @@ function stationAt(a: Station, b: Station, t: number): Station {
     z: a.z + (b.z - a.z) * t,
     ox: a.ox + (b.ox - a.ox) * t,
     oz: a.oz + (b.oz - a.oz) * t,
+    s: a.s + (b.s - a.s) * t,
   };
 }
 
-// Largest vertical gap between the terrain and the straight chord across a
-// station interval, checked at quarter points so a narrow crest between
-// samples is not missed.
-function intervalBulge(terrain: Terrain, a: Station, b: Station, ha: number[], hb: number[]): number {
+// Largest amount by which the terrain rises above the straight chord across a
+// station interval, checked at quarter points and every lateral column so a
+// narrow crest between samples cannot poke through the ribbon. Terrain below
+// the chord is harmless (the ribbon only floats slightly higher).
+function intervalBulge(terrain: Terrain, a: Station, b: Station, ha: number[], hb: number[], columns: number): number {
   let max = 0;
   for (const t of [0.25, 0.5, 0.75]) {
-    const h = stationHeights(stationAt(a, b, t), terrain);
-    for (let i = 0; i < 3; i++) max = Math.max(max, Math.abs(h[i] - (ha[i] + (hb[i] - ha[i]) * t)));
+    const h = stationHeights(stationAt(a, b, t), terrain, columns);
+    for (let i = 0; i < columns; i++) max = Math.max(max, h[i] - (ha[i] + (hb[i] - ha[i]) * t));
   }
   return max;
 }
 
-// Splits the interval until the terrain under both edges and the centre stays
-// within tolerance of the straight chord (2D deviation measured vertically).
+// Splits the interval until the terrain under every lateral column stays
+// within tolerance of the straight chord (vertical deviation in metres).
 function refine(
   kept: Station[],
   terrain: Terrain,
@@ -153,68 +167,101 @@ function refine(
   ha: number[],
   hb: number[],
   depth: number,
+  columns: number,
 ): void {
   const len = Math.hypot(b.x - a.x, b.z - a.z);
   if (depth < MAX_REFINE_DEPTH && len > MIN_STATION_SPACING) {
-    if (intervalBulge(terrain, a, b, ha, hb) > RIBBON_TOLERANCE) {
+    if (intervalBulge(terrain, a, b, ha, hb, columns) > RIBBON_TOLERANCE) {
       const m = stationAt(a, b, 0.5);
-      const hm = stationHeights(m, terrain);
-      refine(kept, terrain, a, m, ha, hm, depth + 1);
-      refine(kept, terrain, m, b, hm, hb, depth + 1);
+      const hm = stationHeights(m, terrain, columns);
+      refine(kept, terrain, a, m, ha, hm, depth + 1, columns);
+      refine(kept, terrain, m, b, hm, hb, depth + 1, columns);
       return;
     }
   }
   kept.push(b);
 }
 
+export type HalfWidth = number | ((s: number, total: number) => number);
+export type RibbonPaint = RibbonColor | ((s: number, total: number) => RibbonColor);
+
+function lerpColor(a: RibbonColor, b: RibbonColor, t: number): RibbonColor {
+  const k = Math.max(0, Math.min(1, t));
+  return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+}
+
+export { lerpColor };
+
 /**
  * Appends a terrain-draped ribbon (three columns: left edge, centre, right edge)
- * for a polyline. Vertex colours and positions are appended to the arrays.
+ * for a polyline. Half-width and vertex colour may vary along the line, which
+ * lets roads follow the satellite-measured width profile and fade between
+ * surface types at their ends.
  */
 export function appendRibbon(
   positions: number[],
   colors: number[],
   rawPts: Point[],
-  half: number,
+  half: HalfWidth,
   terrain: Terrain,
   lift: number,
-  color: readonly [number, number, number],
+  color: RibbonPaint,
 ): void {
   if (rawPts.length < 2) return;
   const base = resampleLine(rawPts);
-  const offsets = computeOffsets(base, half);
+  // Cumulative distance for every resampled point.
+  const dist: number[] = [0];
+  for (let i = 1; i < base.length; i++) {
+    dist.push(dist[i - 1] + Math.hypot(base[i][0] - base[i - 1][0], base[i][1] - base[i - 1][1]));
+  }
+  const total = dist[dist.length - 1];
+  const halfs = base.map((p, i) => (typeof half === 'function' ? half(dist[i], total) : half));
+  const maxHalf = Math.max(...halfs, 0.5);
+  // Lateral columns every ~3 m at most (always an odd count with a centre column).
+  const columns = Math.max(3, 2 * Math.ceil(maxHalf / 3) + 1);
+  const offsets = computeOffsets(base, halfs);
   const stations: Station[] = [];
-  let prev: Station = { x: base[0][0], z: base[0][1], ox: offsets[0][0], oz: offsets[0][1] };
-  let prevH = stationHeights(prev, terrain);
+  let prev: Station = { x: base[0][0], z: base[0][1], ox: offsets[0][0], oz: offsets[0][1], s: 0 };
+  let prevH = stationHeights(prev, terrain, columns);
   const kept: Station[] = [prev];
   for (let i = 1; i < base.length; i++) {
-    const cur: Station = { x: base[i][0], z: base[i][1], ox: offsets[i][0], oz: offsets[i][1] };
-    const curH = stationHeights(cur, terrain);
-    refine(kept, terrain, prev, cur, prevH, curH, 0);
+    const cur: Station = {
+      x: base[i][0],
+      z: base[i][1],
+      ox: offsets[i][0],
+      oz: offsets[i][1],
+      s: dist[i],
+    };
+    const curH = stationHeights(cur, terrain, columns);
+    refine(kept, terrain, prev, cur, prevH, curH, 0, columns);
     prev = cur;
     prevH = curH;
   }
 
-  // [left, centre, right] vertices of each station at final height.
-  const columns: [number, number, number][][] = kept.map((s) => {
-    const [hl, hc, hr] = stationHeights(s, terrain);
-    return [
-      [s.x + s.ox, hl + lift, s.z + s.oz],
-      [s.x, hc + lift, s.z],
-      [s.x - s.ox, hr + lift, s.z - s.oz],
-    ];
+  const colorAt = (s: number): RibbonColor =>
+    typeof color === 'function' ? color(s, total) : color;
+  // Lateral vertices of each station at final height, with colour.
+  const rows: { p: [number, number, number]; c: RibbonColor }[][] = kept.map((s) => {
+    const hs = stationHeights(s, terrain, columns);
+    const c = colorAt(s.s);
+    const row: { p: [number, number, number]; c: RibbonColor }[] = [];
+    for (let k = 0; k < columns; k++) {
+      const u = 1 - (2 * k) / (columns - 1);
+      row.push({ p: [s.x + s.ox * u, hs[k] + lift, s.z + s.oz * u], c });
+    }
+    return row;
   });
 
-  for (let i = 0; i < columns.length - 1; i++) {
-    const cur = columns[i];
-    const next = columns[i + 1];
-    for (let col = 0; col < 2; col++) {
+  for (let i = 0; i < rows.length - 1; i++) {
+    const cur = rows[i];
+    const next = rows[i + 1];
+    for (let col = 0; col < columns - 1; col++) {
       const a = cur[col];
       const b = cur[col + 1];
       const c = next[col];
       const d = next[col + 1];
-      positions.push(...a, ...b, ...c, ...b, ...d, ...c);
-      for (let k = 0; k < 6; k++) colors.push(color[0], color[1], color[2]);
+      positions.push(...a.p, ...b.p, ...c.p, ...b.p, ...d.p, ...c.p);
+      colors.push(...a.c, ...b.c, ...c.c, ...b.c, ...d.c, ...c.c);
     }
   }
 }

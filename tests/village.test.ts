@@ -78,11 +78,11 @@ describe('buildVillage', () => {
     model.walls.geometry.computeBoundingBox();
     expect(model.walls.geometry.boundingBox!.min.y).toBeGreaterThan(70);
 
-    // The church sits on the lowest corner of its footprint.
+    // The church floor sits on the highest ground of its footprint; its plinth
+    // reaches below the lowest ground (see foundation.test.ts for the checks).
     const churchData = data.buildings.find((b) => b.kind === 'church')!;
     const churchFootprint = projectRing(churchData.ring).slice(0, -1);
-    const lowest = Math.min(...churchFootprint.map(([x, z]) => terrain.heightAt(x, z)));
-    expect(model.church!.position.y).toBeCloseTo(lowest - 0.5, 6);
+    expect(model.church!.position.y).toBeGreaterThan(95);
     expect(model.church!.position.y).toBeGreaterThan(70);
 
     // Water surfaces sit on their computed elevations, the Sura well below the village.

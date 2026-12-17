@@ -52,16 +52,30 @@ describe('satellite-derived details', () => {
       expect(width).toBeGreaterThanOrEqual(2);
       expect(width).toBeLessThanOrEqual(11);
     }
+    // Variable width profile along the road (one value every 4 m).
+    expect(roads.profileStep).toBe(4);
+    const profiles = roads.profiles ?? {};
+    expect(Object.keys(profiles).length).toBeGreaterThanOrEqual(45);
+    for (const [id, profile] of Object.entries(profiles)) {
+      expect(ids.has(id)).toBe(true);
+      expect(profile.length).toBeGreaterThanOrEqual(2);
+      for (const w of profile) {
+        expect(w).toBeGreaterThanOrEqual(2);
+        expect(w).toBeLessThanOrEqual(11);
+      }
+    }
   });
 
   it('distinguishes asphalt, gravel, grass and dirt roads', () => {
     const kinds = new Set(Object.values(roads.surfaces));
-    expect(kinds).toEqual(new Set(['asphalt', 'gravel', 'grass', 'dirt']));
+    expect(kinds).toEqual(new Set(['asphalt', 'gravel', 'dirt']));
+    expect(roadSurface('residential', 'grass')).toBe('grass');
     expect(roads.surfaces['397063198']).toBe('asphalt'); // Октябрьская улица
     expect(roads.surfaces['163106425']).toBe('asphalt'); // southern continuation of the main road
     expect(roads.surfaces['1472946584']).toBe('asphalt');
     expect(roads.surfaces['1175000211']).toBe('asphalt'); // paved lane off Октябрьская
-    expect(roads.surfaces['1175000266']).toBe('grass');
+    expect(roads.surfaces['337559906']).toBe('asphalt'); // paved lane from Октябрьская to the church
+    expect(roads.surfaces['1175000266']).toBe('dirt'); // unpaved lane past the church, brown not grass-green
     expect(roadSurface('residential')).toBe('gravel');
     expect(roadSurface('track')).toBe('dirt');
     expect(roadSurface('tertiary', 'asphalt')).toBe('asphalt');

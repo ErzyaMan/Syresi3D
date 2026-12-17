@@ -40,6 +40,10 @@ const details = {
 const model = buildVillage(data, terrain, trees, details);
 viewer.scene.add(model.group);
 
+// Debug/inspection hook: lets tooling and the browser console read or move the
+// camera and inspect the built model without touching the UI.
+(window as unknown as { __syresi?: unknown }).__syresi = { viewer, model, terrain, data };
+
 // The start view frames the village itself (inside the official boundary box);
 // the few outlying clusters in the data rectangle stay outside the first frame.
 const framePoints = data.buildings

@@ -135,8 +135,27 @@ export function createViewer(container: HTMLElement): Viewer {
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.maxPolarAngle = Math.PI * 0.48;
-  controls.minDistance = 25;
+  controls.minDistance = 6;
   controls.maxDistance = 12000;
+  controls.zoomToCursor = true;
+
+  // OrbitControls dollies by a fixed percentage per wheel notch: from the
+  // overview that is hundreds of metres at once, but near the ground the same
+  // step is only centimetres and zoom feels stuck. Scale the zoom speed up
+  // logarithmically as the camera approaches its target.
+  const ZOOM_SPEED_FAR = 1;
+  const ZOOM_SPEED_NEAR = 3.4;
+  const FAR_DISTANCE = 1400;
+  const NEAR_DISTANCE = 35;
+  const zoomSpeedFor = (distance: number): number => {
+    const t = THREE.MathUtils.clamp(
+      Math.log(FAR_DISTANCE / Math.max(distance, 1e-3)) / Math.log(FAR_DISTANCE / NEAR_DISTANCE),
+      0,
+      1,
+    );
+    return THREE.MathUtils.lerp(ZOOM_SPEED_FAR, ZOOM_SPEED_NEAR, t);
+  };
+  controls.zoomSpeed = zoomSpeedFor(camera.position.distanceTo(controls.target));
   controls.update();
 
   const viewer: Viewer = {
@@ -167,6 +186,7 @@ export function createViewer(container: HTMLElement): Viewer {
   }
 
   renderer.setAnimationLoop(() => {
+    controls.zoomSpeed = zoomSpeedFor(camera.position.distanceTo(controls.target));
     controls.update();
     renderer.render(scene, camera);
   });

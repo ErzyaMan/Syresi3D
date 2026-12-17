@@ -38,17 +38,25 @@ function pushTriangle(
 }
 
 // Walks the footprint edges and raises one vertical quad per edge, even
-// for concave or L-shaped outlines.
-function buildWalls(footprint: Point[], eaveHeight: number, rgb: [number, number, number]): TriangleSoup {
+// for concave or L-shaped outlines. Walls start `skirt` metres below the
+// floor so the house can sit on the highest ground of its footprint while
+// its foundation still reaches into the slope on the downhill side.
+function buildWalls(
+  footprint: Point[],
+  eaveHeight: number,
+  rgb: [number, number, number],
+  skirt = 0,
+): TriangleSoup {
   const positions: number[] = [];
   const colors: number[] = [];
   const n = footprint.length;
+  const bottom = -skirt;
   for (let i = 0; i < n; i++) {
     const [x0, z0] = footprint[i];
     const [x1, z1] = footprint[(i + 1) % n];
     if (x0 === x1 && z0 === z1) continue;
-    const a: [number, number, number] = [x0, 0, z0];
-    const b: [number, number, number] = [x1, 0, z1];
+    const a: [number, number, number] = [x0, bottom, z0];
+    const b: [number, number, number] = [x1, bottom, z1];
     const c: [number, number, number] = [x1, eaveHeight, z1];
     const d: [number, number, number] = [x0, eaveHeight, z0];
     pushTriangle(positions, colors, a, b, c, rgb);
@@ -102,13 +110,14 @@ function buildRoof(plan: HousePlan, rgb: [number, number, number]): TriangleSoup
 export function buildHouseParts(
   footprint: Point[],
   style: HouseStyle,
+  skirt = 0,
 ): { plan: HousePlan; walls: TriangleSoup; roof: TriangleSoup } {
   const plan = planHouse(footprint, style);
   const wallRgb = hexToLinearRgb(style.wallColor);
   const roofRgb = hexToLinearRgb(style.roofColor);
   return {
     plan,
-    walls: buildWalls(footprint, plan.eaveHeight, wallRgb),
+    walls: buildWalls(footprint, plan.eaveHeight, wallRgb, Math.max(0, skirt)),
     roof: buildRoof(plan, roofRgb),
   };
 }

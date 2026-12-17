@@ -9,19 +9,21 @@ import {
   buildContours,
   buildGround,
   computeWaterLevels,
+  pointInRing,
   WATER_SURFACE_OFFSET,
   type WaterLevel,
 } from './ground.ts';
 import { buildHouseParts } from './house.ts';
 import { findBuildingIndex, mergeTriangles, type FaceRange, type TriangleSoup } from './merge.ts';
-import { houseStyle, roadSurfaceColor, roadWidth } from './style.ts';
-import { appendRibbon, buildTracks, type TrackData, type TrackLine } from './tracks.ts';
+import { houseStyle, ROAD_SURFACE_COLORS, roadSurface, roadSurfaceColor, roadWidth } from './style.ts';
+import { appendRibbon, buildTracks, lerpColor, type TrackData, type TrackLine } from './tracks.ts';
 import { buildTrees, type TreeData } from './trees.ts';
 import type { BuildingData, Point, VillageData } from './types.ts';
 
 export const ROAD_Y = 0.25; // metres above the sampled terrain surface
 export const STREAM_Y = 0.5;
-export const FOUNDATION_DEPTH = 0.35; // houses are embedded this deep into the slope
+export const FOUNDATION_DEPTH = 0.45; // walls continue this far below the lowest sampled ground
+export const FLOOR_LIFT = 0.04; // floor sits this far above the highest sampled ground
 
 export interface RoofData {
   source: string;
@@ -31,6 +33,8 @@ export interface RoofData {
 export interface RoadWidthData {
   source: string;
   widths: Record<string, number>; // OSM road id -> width in metres measured on satellite
+  profiles?: Record<string, number[]>; // OSM road id -> width every profileStep metres along the way
+  profileStep?: number; // metres between profile samples (default 4)
 }
 
 export interface RoadSurfaceData {
@@ -94,12 +98,45 @@ function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData): 
   return group;
 }
 
+// Width along the road from the satellite profile (every profileStep metres),
+// linearly interpolated; falls back to the per-road median width.
+function profileWidthAt(profile: number[] | undefined, step: number, median: number) {
+  if (!profile || profile.length < 2 || !(step > 0)) return () => median;
+  return (s: number): number => {
+    const f = s / step;
+    const i = Math.max(0, Math.min(profile.length - 1, Math.floor(f)));
+    const j = Math.min(profile.length - 1, i + 1);
+    const t = Math.max(0, Math.min(1, f - i));
+    return profile[i] + (profile[j] - profile[i]) * t;
+  };
+}
+
+function distanceToLine(x: number, z: number, pts: Point[]): number {
+  let best = Infinity;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const [x0, z0] = pts[i];
+    const [x1, z1] = pts[i + 1];
+    const dx = x1 - x0;
+    const dz = z1 - z0;
+    const len2 = dx * dx + dz * dz || 1;
+    const t = Math.max(0, Math.min(1, ((x - x0) * dx + (z - z0) * dz) / len2));
+    best = Math.min(best, Math.hypot(x - (x0 + dx * t), z - (z0 + dz * t)));
+  }
+  return best;
+}
+
+const TRANSITION_LENGTH = 10; // metres over which a road end fades to the adjoining surface
+const DEAD_END_TAPER = 6; // metres over which a free road end narrows
+
 // One ribbon per road, draped on the triangulated terrain surface.
 // Vertex colours carry the road surface (asphalt / gravel / grass / dirt).
+// Width follows the satellite-measured profile along the way; road ends fade
+// to the adjoining surface colour and free dead ends narrow slightly, so an
+// asphalt road does not stop with a hard colour edge.
 function buildRoads(
   data: VillageData,
   terrain: Terrain,
-  widths?: Record<string, number>,
+  roadWidths?: RoadWidthData,
   surfaces?: Record<string, string>,
   tracks?: TrackData,
 ): THREE.Mesh {
@@ -107,6 +144,11 @@ function buildRoads(
   const colors: number[] = [];
   const hidden = new Set(tracks?.hidden ?? []);
   const fixes = tracks?.fixes ?? {};
+  const widths = roadWidths?.widths;
+  const profiles = roadWidths?.profiles;
+  const step = roadWidths?.profileStep ?? 4;
+  type Entry = { key: string; pts: Point[]; surface: string; rgb: [number, number, number]; medianHalf: number };
+  const entries: Entry[] = [];
   const rgb = new THREE.Color();
   for (const road of data.roads) {
     const key = String(road.id);
@@ -114,9 +156,57 @@ function buildRoads(
     const fixed: TrackLine | undefined = fixes[key];
     const pts: Point[] = fixed ? fixed.map(([x, z]) => [x, z] as Point) : projectRing(road.line);
     if (pts.length < 2) continue;
-    const half = roadWidth(road.highway, widths?.[key]) / 2;
+    const surface = roadSurface(road.highway, surfaces?.[key]);
     rgb.set(roadSurfaceColor(road.highway, surfaces?.[key]));
-    appendRibbon(positions, colors, pts, half, terrain, ROAD_Y, [rgb.r, rgb.g, rgb.b]);
+    entries.push({
+      key,
+      pts,
+      surface,
+      rgb: [rgb.r, rgb.g, rgb.b],
+      medianHalf: roadWidth(road.highway, widths?.[key]) / 2,
+    });
+  }
+
+  const surfaceRgb = (surface: string): [number, number, number] => {
+    rgb.set(ROAD_SURFACE_COLORS[surface as keyof typeof ROAD_SURFACE_COLORS] ?? ROAD_SURFACE_COLORS.dirt);
+    return [rgb.r, rgb.g, rgb.b];
+  };
+
+  for (const e of entries) {
+    const start = e.pts[0];
+    const end = e.pts[e.pts.length - 1];
+    // Nearest other road at each end: its colour is the fade target and its
+    // presence means the end joins a junction instead of stopping in the grass.
+    let startNeighbour: { rgb: [number, number, number]; dist: number } | null = null;
+    let endNeighbour: { rgb: [number, number, number]; dist: number } | null = null;
+    for (const other of entries) {
+      if (other === e) continue;
+      const ds = distanceToLine(start[0], start[1], other.pts);
+      if (ds < 14 && (!startNeighbour || ds < startNeighbour.dist)) startNeighbour = { rgb: other.rgb, dist: ds };
+      const de = distanceToLine(end[0], end[1], other.pts);
+      if (de < 14 && (!endNeighbour || de < endNeighbour.dist)) endNeighbour = { rgb: other.rgb, dist: de };
+    }
+    const baseHalf = profileWidthAt(profiles?.[e.key], step, e.medianHalf);
+    const fadeTarget: [number, number, number] =
+      e.surface === 'asphalt' ? surfaceRgb('gravel') : surfaceRgb('dirt');
+    const startTarget = startNeighbour ? startNeighbour.rgb : fadeTarget;
+    const endTarget = endNeighbour ? endNeighbour.rgb : fadeTarget;
+    const halfAt = (s: number, total: number): number => {
+      let half = baseHalf(s);
+      if (!startNeighbour && s < DEAD_END_TAPER) half *= 0.55 + 0.45 * (s / DEAD_END_TAPER);
+      if (!endNeighbour && total - s < DEAD_END_TAPER) half *= 0.55 + 0.45 * ((total - s) / DEAD_END_TAPER);
+      return half;
+    };
+    const colorAt = (s: number, total: number): [number, number, number] => {
+      let c: [number, number, number] = e.rgb;
+      if (s < TRANSITION_LENGTH) {
+        c = lerpColor(startTarget, c, s / TRANSITION_LENGTH);
+      } else if (total - s < TRANSITION_LENGTH) {
+        c = lerpColor(endTarget, c, (total - s) / TRANSITION_LENGTH);
+      }
+      return c;
+    };
+    appendRibbon(positions, colors, e.pts, halfAt, terrain, ROAD_Y, colorAt);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
@@ -151,10 +241,44 @@ function raise(soup: TriangleSoup, dy: number): void {
   for (let i = 1; i < soup.positions.length; i += 3) soup.positions[i] += dy;
 }
 
-function lowestGround(terrain: Terrain, points: Point[]): number {
+// Lowest and highest ground under the whole footprint: boundary vertices,
+// boundary points every ~2 m and an interior grid. Sampling only vertices
+// lets a slope inside the outline rise above the floor and bury the walls.
+export function footprintGroundRange(terrain: Terrain, footprint: Point[]): { min: number; max: number } {
   let min = Infinity;
-  for (const [x, z] of points) min = Math.min(min, terrain.heightAt(x, z));
-  return min;
+  let max = -Infinity;
+  const visit = (x: number, z: number): void => {
+    const h = terrain.heightAt(x, z);
+    if (h < min) min = h;
+    if (h > max) max = h;
+  };
+  const edgeStep = 2;
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minZ = Infinity;
+  let maxZ = -Infinity;
+  for (let i = 0; i < footprint.length; i++) {
+    const [x0, z0] = footprint[i];
+    const [x1, z1] = footprint[(i + 1) % footprint.length];
+    minX = Math.min(minX, x0);
+    maxX = Math.max(maxX, x0);
+    minZ = Math.min(minZ, z0);
+    maxZ = Math.max(maxZ, z0);
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    const n = Math.max(1, Math.ceil(len / edgeStep));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      visit(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t);
+    }
+  }
+  const gridStep = 2;
+  for (let z = minZ + gridStep / 2; z < maxZ; z += gridStep) {
+    for (let x = minX + gridStep / 2; x < maxX; x += gridStep) {
+      if (pointInRing([x, z], footprint)) visit(x, z);
+    }
+  }
+  if (!Number.isFinite(min)) visit(footprint[0][0], footprint[0][1]);
+  return { min, max };
 }
 
 export function buildVillage(
@@ -176,13 +300,7 @@ export function buildVillage(
   const water = buildWater(waterLevels, terrain, data);
   group.add(water);
   group.add(
-    buildRoads(
-      data,
-      terrain,
-      details?.roadWidths?.widths,
-      details?.roadSurfaces?.surfaces,
-      details?.tracks,
-    ),
+    buildRoads(data, terrain, details?.roadWidths, details?.roadSurfaces?.surfaces, details?.tracks),
   );
   if (details?.tracks && details.tracks.tracks.length > 0) {
     group.add(buildTracks(details.tracks, terrain));
@@ -198,10 +316,13 @@ export function buildVillage(
     if (b.kind === 'church') {
       if (churchData) continue;
       churchData = b;
-      const church = buildChurch(footprint);
-      // Sit the whole church on the lowest footprint corner so the slope
-      // never leaves a gap under the tower or the nave.
-      church.position.y = lowestGround(terrain, footprint) - 0.5;
+      const ground = footprintGroundRange(terrain, footprint);
+      const floorY = ground.max + FLOOR_LIFT;
+      const plinthDepth = floorY - ground.min + 0.5;
+      const church = buildChurch(footprint, plinthDepth);
+      // Sit the whole church at its highest ground so no wall is buried; the
+      // plinth extends below the lowest ground around the footprint.
+      church.position.y = floorY;
       church.userData.building = b;
       church.traverse((o) => {
         o.userData.building = b;
@@ -211,10 +332,12 @@ export function buildVillage(
     }
     if (footprint.length < 3) continue;
     const style = houseStyle(b.id, polygonArea(footprint), details?.roofs?.colors?.[String(b.id)]);
-    const parts = buildHouseParts(footprint, style);
-    const baseY = lowestGround(terrain, footprint) - FOUNDATION_DEPTH;
-    raise(parts.walls, baseY);
-    raise(parts.roof, baseY);
+    const ground = footprintGroundRange(terrain, footprint);
+    const floorY = ground.max + FLOOR_LIFT;
+    const skirt = floorY - ground.min + FOUNDATION_DEPTH;
+    const parts = buildHouseParts(footprint, style, skirt);
+    raise(parts.walls, floorY);
+    raise(parts.roof, floorY);
     buildings.push(b);
     wallParts.push(parts.walls);
     roofParts.push(parts.roof);
