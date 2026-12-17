@@ -35,6 +35,7 @@ export function attachPicking(
   let multiTouch = false;
 
   el.addEventListener('pointerdown', (e) => {
+    if (viewer.walking) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     const sample: PointerSample = { x: e.clientX, y: e.clientY, time: performance.now() };
     active.set(e.pointerId, sample);
@@ -49,6 +50,11 @@ export function attachPicking(
 
   el.addEventListener('pointerup', (e) => {
     active.delete(e.pointerId);
+    if (viewer.walking) {
+      down = null;
+      if (active.size === 0) multiTouch = false;
+      return;
+    }
     const candidate = down;
     if (multiTouch || !candidate || candidate.id !== e.pointerId) {
       if (active.size === 0) {

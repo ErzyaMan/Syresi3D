@@ -229,6 +229,112 @@ body {
   font-size: 11px;
 }
 
+#walk-hints {
+  position: fixed;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(760px, calc(100vw - 32px));
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(20, 34, 44, 0.72);
+  color: #f3f7fa;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+  z-index: 4;
+}
+
+#walk-hints[hidden],
+#touch-controls[hidden] {
+  display: none;
+}
+
+.touch-hint {
+  display: none;
+}
+
+body.touch .desktop-hint {
+  display: none;
+}
+
+body.touch .touch-hint {
+  display: inline;
+}
+
+body.walking .views {
+  z-index: 5;
+}
+
+body.walking .hud .hint {
+  display: none;
+}
+
+body.walking #walk-hints {
+  bottom: 68px;
+}
+
+body.walking .attribution {
+  z-index: 3;
+}
+
+#touch-controls {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 6;
+}
+
+#joystick {
+  position: fixed;
+  left: 22px;
+  bottom: 78px;
+  width: 124px;
+  height: 124px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#joystick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  box-shadow: 0 2px 8px rgba(10, 25, 35, 0.3);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+#jump-btn {
+  position: fixed;
+  right: 26px;
+  bottom: 92px;
+  width: 82px;
+  height: 82px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  background: rgba(44, 95, 124, 0.72);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+body:not(.touch) #touch-controls {
+  display: none;
+}
+
 .attribution {
   position: fixed;
   right: 10px;

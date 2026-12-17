@@ -39,6 +39,7 @@ interface Entry {
   width: number;
   height: number;
   priority: number;
+  occluded: boolean;
 }
 
 const Y_OFFSET: Record<LabelKind, number> = {
@@ -91,6 +92,7 @@ export function createLabels(
   container: HTMLElement,
   data: LabelData,
   terrain: { heightAt(x: number, z: number): number },
+  occluders: THREE.Object3D[] = [],
 ): LabelLayer {
   const root = document.createElement('div');
   root.className = 'labels';
@@ -112,6 +114,7 @@ export function createLabels(
       width: 0,
       height: 0,
       priority: def.priority ?? 10,
+      occluded: false,
     };
   });
 
@@ -123,6 +126,10 @@ export function createLabels(
 
   const v = new THREE.Vector3();
   const v2 = new THREE.Vector3();
+  const anchorWorld = new THREE.Vector3();
+  const rayDir = new THREE.Vector3();
+  const raycaster = new THREE.Raycaster();
+  let frame = 0;
   const layer: LabelLayer = {
     element: root,
     visible: true,
@@ -133,8 +140,10 @@ export function createLabels(
     update(viewer: Viewer) {
       if (!layer.visible) return;
       const { camera } = viewer;
+      camera.updateMatrixWorld();
       const w = root.clientWidth || window.innerWidth;
       const h = root.clientHeight || window.innerHeight;
+      frame++;
       const placed: { x0: number; y0: number; x1: number; y1: number }[] = [];
       const order = [...entries].sort((a, b) => b.priority - a.priority);
       for (const e of order) {
@@ -144,11 +153,24 @@ export function createLabels(
         const dist = camera.position.distanceTo(v);
         const maxDist = def.maxDist ?? 4000;
         const minDist = def.minDist ?? 0;
+        // Occlusion by buildings is refreshed at a low rate (one label batch
+        // per frame) so distant clutter behind houses disappears cheaply.
+        if (occluders.length > 0 && dist <= maxDist && dist >= minDist && frame % 10 === e.priority % 10) {
+          anchorWorld.copy(v);
+          rayDir.copy(v).sub(camera.position);
+          const len = rayDir.length();
+          rayDir.divideScalar(len || 1);
+          raycaster.set(camera.position, rayDir);
+          raycaster.near = 0.5;
+          raycaster.far = Math.max(0.6, len - 2.5);
+          e.occluded = raycaster.intersectObjects(occluders, true).length > 0;
+        }
         v.project(camera);
         let show =
           v.z < 1 &&
           dist >= minDist &&
           dist <= maxDist &&
+          !e.occluded &&
           Math.abs(v.x) < 1.08 &&
           Math.abs(v.y) < 1.08;
         const sx = (v.x * 0.5 + 0.5) * w;

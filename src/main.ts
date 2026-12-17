@@ -26,6 +26,8 @@ import { createViewer, frameVillage, setView, type ViewName } from './scene/crea
 import { attachPicking } from './scene/picking';
 import { createCard } from './ui/card';
 import { createLabels, type LabelData } from './scene/labels';
+import { createWalkWorld } from './game/world';
+import { createWalkMode } from './game/walk';
 
 const data = villageJson as unknown as VillageData;
 const terrain = createTerrain(terrainJson as unknown as TerrainData);
@@ -42,9 +44,14 @@ const details = {
 const model = buildVillage(data, terrain, trees, details);
 viewer.scene.add(model.group);
 
-// Debug/inspection hook: lets tooling and the browser console read or move the
-// camera and inspect the built model without touching the UI.
-(window as unknown as { __syresi?: unknown }).__syresi = { viewer, model, terrain, data };
+const walkWorld = createWalkWorld({
+  terrain,
+  village: data,
+  roadWidths: details.roadWidths,
+  tracks: details.tracks,
+  fences: details.fences,
+  trees: trees.trees,
+});
 
 // The start view frames the village itself (inside the official boundary box);
 // the few outlying clusters in the data rectangle stay outside the first frame.
@@ -58,7 +65,11 @@ frameVillage(viewer, framePoints);
 const card = createCard(document.getElementById('card')!);
 attachPicking(viewer, model, (b) => (b ? card.show(b) : card.hide()));
 
-const labels = createLabels(document.body, labelsJson as unknown as LabelData, terrain);
+const labels = createLabels(document.body, labelsJson as unknown as LabelData, terrain, [
+  model.walls,
+  model.roofs,
+  ...(model.church ? [model.church] : []),
+]);
 viewer.onFrame.push((v) => labels.update(v));
 const labelsButton = document.querySelector<HTMLButtonElement>('[data-layer="labels"]');
 if (labelsButton) {
@@ -79,7 +90,46 @@ window.addEventListener('keydown', (e) => {
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')) {
   button.addEventListener('click', () => {
+    if (walk.active) {
+      walk.setActive(false);
+      syncWalkButton();
+    }
     card.hide();
     setView(viewer, button.dataset.view as ViewName);
   });
 }
+
+// --- Walking mode ----------------------------------------------------------
+const walk = createWalkMode({
+  viewer,
+  world: walkWorld,
+  onEnter: () => card.hide(),
+});
+viewer.onFrame.push(() => walk.update());
+
+const walkButton = document.querySelector<HTMLButtonElement>('[data-mode="walk"]');
+const syncWalkButton = (): void => {
+  walkButton?.classList.toggle('active', walk.active);
+  walkButton?.setAttribute('aria-pressed', String(walk.active));
+  if (walkButton) walkButton.title = walk.active ? 'Вернуться к карте (клавиша G)' : 'Пойти по селу пешком (клавиша G)';
+};
+walkButton?.addEventListener('click', () => {
+  walk.toggle();
+  syncWalkButton();
+  walkButton.blur();
+});
+const toggleWalk = (): void => {
+  walk.toggle();
+  syncWalkButton();
+};
+
+// Debug/inspection hook: lets tooling and the browser console read or move the
+// camera and inspect the built model without touching the UI.
+(window as unknown as { __syresi?: unknown }).__syresi = { viewer, model, terrain, data, walk, walkWorld };
+
+window.addEventListener('keydown', (e) => {
+  if (e.repeat) return;
+  if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+  const key = e.key.toLowerCase();
+  if (key === 'g' || key === 'п') toggleWalk();
+});

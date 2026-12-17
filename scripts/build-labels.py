@@ -74,7 +74,7 @@ def main() -> None:
         "text": "Сыреси",
         "x": round(sum(xs) / len(xs), 1),
         "z": round(sum(zs) / len(zs) - 120, 1),
-        "minDist": 0,
+        "minDist": 350,
         "maxDist": 12000,
         "priority": 100,
         "size": "large",

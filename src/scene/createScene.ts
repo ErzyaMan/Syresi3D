@@ -10,6 +10,8 @@ export interface Viewer {
   controls: OrbitControls;
   framePoints: THREE.Vector3[] | null;
   userMoved: boolean;
+  // True while the third-person walking mode drives the camera.
+  walking: boolean;
   // Per-frame callbacks (HTML label overlay, walking mode, ...).
   onFrame: ((viewer: Viewer) => void)[];
 }
@@ -167,6 +169,7 @@ export function createViewer(container: HTMLElement): Viewer {
     controls,
     framePoints: null,
     userMoved: false,
+    walking: false,
     onFrame: [],
   };
   controls.addEventListener('start', () => {
@@ -189,10 +192,12 @@ export function createViewer(container: HTMLElement): Viewer {
   }
 
   renderer.setAnimationLoop(() => {
-    controls.zoomSpeed = zoomSpeedFor(camera.position.distanceTo(controls.target));
-    controls.update();
-    renderer.render(scene, camera);
+    if (!viewer.walking) {
+      controls.zoomSpeed = zoomSpeedFor(camera.position.distanceTo(controls.target));
+      controls.update();
+    }
     for (const fn of viewer.onFrame) fn(viewer);
+    renderer.render(scene, camera);
   });
 
   return viewer;
