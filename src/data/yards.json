@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; trampled earth drives and forecourts between houses and garages. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150. Local metres: x east, z south; rings are open.",
   "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -7,10 +7,11 @@
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
-    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 }
+    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 },
+    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 }
   ],
-  "count": 18,
-  "kinds": { "earth": 18 },
+  "count": 22,
+  "kinds": { "earth": 22 },
   "areas": [
     {
       "id": "y-0240-drive",
@@ -101,6 +102,26 @@
       "id": "y-n-yard-0258",
       "kind": "earth",
       "ring": [[458, 119], [466, 123], [465, 129], [457, 128]]
+    },
+    {
+      "id": "y-nw-yard-0299",
+      "kind": "earth",
+      "ring": [[9, -84], [20, -86], [23, -82], [14, -78], [7, -80]]
+    },
+    {
+      "id": "y-nw-yard-0302",
+      "kind": "earth",
+      "ring": [[72, -135], [82, -131], [86, -136], [78, -142], [70, -140]]
+    },
+    {
+      "id": "y-nw-yard-0268",
+      "kind": "earth",
+      "ring": [[246, 134], [257, 128], [264, 134], [259, 144], [248, 143]]
+    },
+    {
+      "id": "y-nw-yard-0270",
+      "kind": "earth",
+      "ring": [[270, 103], [280, 108], [277, 116], [267, 112]]
     }
   ]
 }

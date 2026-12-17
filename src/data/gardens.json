@@ -1,5 +1,5 @@
 {
-  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150. Local metres: x east, z south; rings are open.",
+  "source": "Yandex satellite z19; vegetable beds, ploughed plots and garden belts behind houses. Squares: pilot x 300..600, z 150..450; west x 0..300, z 150..450; east x 600..900, z 150..450; south-east x 600..900, z 450..750; south x 300..600, z 450..750; north x 300..600, z -150..150; north-west x 0..300, z -150..150. Local metres: x east, z south; rings are open.",
   "square": { "xmin": 0, "xmax": 900, "zmin": -150, "zmax": 750 },
   "squares": [
     { "xmin": 300, "xmax": 600, "zmin": 150, "zmax": 450 },
@@ -7,10 +7,11 @@
     { "xmin": 600, "xmax": 900, "zmin": 150, "zmax": 450 },
     { "xmin": 600, "xmax": 900, "zmin": 450, "zmax": 750 },
     { "xmin": 300, "xmax": 600, "zmin": 450, "zmax": 750 },
-    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 }
+    { "xmin": 300, "xmax": 600, "zmin": -150, "zmax": 150 },
+    { "xmin": 0, "xmax": 300, "zmin": -150, "zmax": 150 }
   ],
-  "count": 44,
-  "kinds": { "allotment": 16, "tilled": 24, "rough": 4 },
+  "count": 51,
+  "kinds": { "allotment": 19, "tilled": 28, "rough": 4 },
   "areas": [
     {
       "id": "g-nw-allotment",
@@ -231,6 +232,41 @@
       "id": "g-n-south-tilled",
       "kind": "tilled",
       "ring": [[340, 132], [355, 125], [371, 139], [373, 150], [342, 150]]
+    },
+    {
+      "id": "g-nw-south-tilled",
+      "kind": "tilled",
+      "ring": [[26, 92], [35, 88], [46, 104], [47, 120], [38, 130], [29, 124], [25, 108]]
+    },
+    {
+      "id": "g-nw-south-tilled-2",
+      "kind": "tilled",
+      "ring": [[126, 90], [138, 86], [120, 132], [110, 128]]
+    },
+    {
+      "id": "g-nw-south-allotment",
+      "kind": "allotment",
+      "ring": [[138, 86], [150, 82], [132, 134], [120, 130]]
+    },
+    {
+      "id": "g-nw-field-tilled-1",
+      "kind": "tilled",
+      "ring": [[156, 12], [168, 5], [206, 52], [194, 62]]
+    },
+    {
+      "id": "g-nw-field-allotment-1",
+      "kind": "allotment",
+      "ring": [[196, 62], [205, 52], [245, 60], [243, 84], [225, 90], [200, 84]]
+    },
+    {
+      "id": "g-nw-field-tilled-2",
+      "kind": "tilled",
+      "ring": [[244, 44], [258, 36], [296, 58], [290, 68], [262, 64], [245, 56]]
+    },
+    {
+      "id": "g-nw-field-allotment-2",
+      "kind": "allotment",
+      "ring": [[262, 22], [272, 16], [288, 26], [282, 36], [264, 32]]
     }
   ]
 }
