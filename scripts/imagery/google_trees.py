@@ -1,0 +1,262 @@
+"""Detect tree crowns on Google satellite z19 tiles for one local-metre square.
+
+Canopy mask = green, dark and textured pixels (tree crowns, shrubs, forest),
+minus traced/OSM buildings, water, roads and streams. Points are packed into
+the mask via distance-transform peaks (same idea as trees.py), so every tree
+gets a crown radius from the canopy blob. Existing trees.json records inside
+the square are replaced; records outside are kept.
+
+Usage:
+  python scripts/imagery/google_trees.py --bbox -2000 -1700 -2000 -1700 \
+      --preview data/imagery/work/sq_trees_preview.png
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from pathlib import Path
+
+import cv2
+import numpy as np
+from PIL import Image
+
+Image.MAX_IMAGE_PIXELS = None
+
+CENTER = (55.0730777, 46.4077069)
+MPLAT = 111320.0
+MPLON = 111320.0 * math.cos(math.radians(CENTER[0]))
+PROJECT = Path(__file__).resolve().parents[2]
+GOOGLE = PROJECT / 'data' / 'imagery' / 'google'
+DATA = PROJECT / 'src' / 'data'
+
+ROAD_WIDTHS = {
+    'tertiary': 7,
+    'unclassified': 5.5,
+    'residential': 5,
+    'service': 3.5,
+    'track': 2.5,
+}
+
+
+def lon_to_tile_x(lon: float, z: int) -> float:
+    return (lon + 180.0) / 360.0 * (1 << z)
+
+
+def lat_to_tile_y(lat: float, z: int) -> float:
+    phi = math.radians(lat)
+    return (0.5 - math.log(math.tan(math.pi / 4 + phi / 2)) / (2 * math.pi)) * (1 << z)
+
+
+def load(name: str):
+    with open(DATA / name, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def stitch(xmin: float, xmax: float, zmin: float, zmax: float, zoom: int):
+    lon_w = CENTER[1] + xmin / MPLON
+    lon_e = CENTER[1] + xmax / MPLON
+    lat_n = CENTER[0] - zmin / MPLAT
+    lat_s = CENTER[0] - zmax / MPLAT
+    tx0f, ty0f = lon_to_tile_x(lon_w, zoom), lat_to_tile_y(lat_n, zoom)
+    tx1f, ty1f = lon_to_tile_x(lon_e, zoom), lat_to_tile_y(lat_s, zoom)
+    tx0, ty0 = math.floor(tx0f), math.floor(ty0f)
+    tx1, ty1 = math.floor(tx1f), math.floor(ty1f)
+    ts = 256
+    canvas = np.zeros(((ty1 - ty0 + 1) * ts, (tx1 - tx0 + 1) * ts, 3), dtype=np.uint8)
+    missing = 0
+    for ty in range(ty0, ty1 + 1):
+        for tx in range(tx0, tx1 + 1):
+            fp = GOOGLE / f'z{zoom}' / str(tx) / f'{ty}.jpg'
+            if fp.exists() and fp.stat().st_size > 2000:
+                im = np.asarray(Image.open(fp).convert('RGB'))
+                if im.shape[0] == ts and im.shape[1] == ts:
+                    canvas[(ty - ty0) * ts:(ty - ty0 + 1) * ts, (tx - tx0) * ts:(tx - tx0 + 1) * ts] = im
+                else:
+                    missing += 1
+            else:
+                missing += 1
+    bx0 = tx0f * ts - tx0 * ts
+    by0 = ty0f * ts - ty0 * ts
+    bx1 = tx1f * ts - tx0 * ts
+    by1 = ty1f * ts - ty0 * ts
+    x0, y0 = round(bx0), round(by0)
+    w = round(bx1) - x0
+    h = round(by1) - y0
+    img = canvas[y0:y0 + h, x0:x0 + w]
+    return img, (tx0, ty0, tx0f, ty0f, tx1f, ty1f)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--bbox', type=float, nargs=4, required=True)
+    ap.add_argument('--zoom', type=int, default=19)
+    ap.add_argument('--trees', default=str(DATA / 'trees.json'))
+    ap.add_argument('--preview', default=None)
+    ap.add_argument('--mask-out', default=None)
+    ap.add_argument('--dry-run', action='store_true')
+    args = ap.parse_args()
+    xmin, xmax, zmin, zmax = args.bbox
+    zoom = args.zoom
+
+    rgb, (tx0, ty0, tx0f, ty0f, tx1f, ty1f) = stitch(xmin, xmax, zmin, zmax, zoom)
+    h, w = rgb.shape[:2]
+    mpp_x = (xmax - xmin) / w
+    mpp_y = (zmax - zmin) / h
+    mpp = (mpp_x + mpp_y) / 2.0
+    print(f'bbox {xmin},{zmin}..{xmax},{zmax}: image {w}x{h}, mpp {mpp_x:.4f}/{mpp_y:.4f}')
+
+    def to_px(x: float, z: float) -> tuple[float, float]:
+        lon = CENTER[1] + x / MPLON
+        lat = CENTER[0] - z / MPLAT
+        return (
+            (lon_to_tile_x(lon, zoom) - tx0f) * 256.0,
+            (lat_to_tile_y(lat, zoom) - ty0f) * 256.0,
+        )
+
+    # --- Canopy mask ------------------------------------------------------
+    rgb_f = rgb.astype(np.float32) / 255.0
+    R = rgb_f[..., 0]
+    G = rgb_f[..., 1]
+    B = rgb_f[..., 2]
+    gray = 0.299 * R + 0.587 * G + 0.114 * B
+    exg = 2 * G - R - B
+    v = np.maximum(np.maximum(R, G), B)
+    win = 7
+    mean = cv2.boxFilter(gray, -1, (win, win))
+    mean2 = cv2.boxFilter(gray * gray, -1, (win, win))
+    std = np.sqrt(np.maximum(mean2 - mean * mean, 0))
+    del R, G, B, gray, mean, mean2, rgb_f
+
+    cand = (exg > 0.03) & (std > 0.03) & (v < 0.58)
+    del exg, std, v
+    mask = cand.astype(np.uint8) * 255
+    del cand
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+    num, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
+    min_area_px = int(round(10.0 / (mpp * mpp)))
+    keep = np.zeros(num, dtype=np.uint8)
+    keep[1:] = (stats[1:, cv2.CC_STAT_AREA] >= min_area_px).astype(np.uint8)
+    mask = keep[labels] * 255
+    del labels, stats, keep
+
+    # --- Exclude buildings, water, roads and streams ----------------------
+    excluded = np.zeros((h, w), dtype=np.uint8)
+
+    def fill_ring(ring):
+        pts = np.array([[int(round(px)), int(round(py))] for px, py in (to_px(x, z) for x, z in ring)], dtype=np.int32)
+        if len(pts) >= 3:
+            cv2.fillPoly(excluded, [pts], 255)
+
+    def line_px(pts, width_m):
+        arr = np.array([[int(round(px)), int(round(py))] for px, py in (to_px(x, z) for x, z in pts)], dtype=np.int32)
+        if len(arr) >= 2:
+            cv2.polylines(excluded, [arr], False, 255, max(2, int(round(width_m / mpp))))
+
+    for name, key in [('extra-buildings.json', 'buildings'), ('greenhouses.json', 'greenhouses')]:
+        try:
+            d = load(name)
+        except FileNotFoundError:
+            continue
+        for o in d.get(key, []):
+            fill_ring(o['ring'])
+    village = load('village.json')
+
+    def proj(lat, lon):
+        return ((lon - CENTER[1]) * MPLON, (CENTER[0] - lat) * MPLAT)
+
+    for b in village['buildings']:
+        fill_ring([proj(lat, lon) for lat, lon in b['ring']])
+    for wa in village['waterAreas']:
+        for ring in wa['rings']:
+            fill_ring([proj(lat, lon) for lat, lon in ring])
+    try:
+        extra_water = load('water.json')
+    except FileNotFoundError:
+        extra_water = {'areas': []}
+    for a in extra_water.get('areas', []):
+        fill_ring(a.get('ring', []))
+    for r in village['roads']:
+        line_px([proj(lat, lon) for lat, lon in r['line']], ROAD_WIDTHS.get(r.get('highway', ''), 4.0) + 2.0)
+    for st in village['streams']:
+        line_px([proj(lat, lon) for lat, lon in st['line']], 2.0)
+    excluded = cv2.dilate(excluded, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    mask[excluded > 0] = 0
+    del excluded
+
+    cover = (mask > 0).mean()
+    print(f'canopy mask coverage: {cover * 100:.1f}%  ({cover * (xmax - xmin) * (zmax - zmin) / 1e4:.2f} ha)')
+
+    # --- Pack points into the canopy mask ---------------------------------
+    dist = cv2.distanceTransform(mask, cv2.DIST_L2, 5)
+    kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
+    local_max = cv2.dilate(dist, kernel)
+    pe = 1.1
+    peaks = np.argwhere((dist >= local_max - 1e-6) & (dist * mpp >= pe))
+    order = np.argsort(-dist[peaks[:, 0], peaks[:, 1]])
+    peaks = peaks[order]
+    print(f'candidate peaks: {len(peaks)}')
+
+    blocked = np.zeros((h, w), dtype=np.uint8)
+    trees: list[tuple[float, float, float, float, int]] = []
+    max_r = 6.0
+    for py, px in peaks:
+        if blocked[py, px]:
+            continue
+        edt_m = float(dist[py, px]) * mpp
+        radius = min(max_r, max(1.6, edt_m * 1.15))
+        # One tree per isolated crown blob; dense forest gets points spaced by crown size.
+        spacing_px = max(1.2 / mpp, radius * 0.95 / mpp)
+        cv2.circle(blocked, (int(px), int(py)), int(round(spacing_px)), 255, -1)
+        x = xmin + (px + 0.5) * mpp_x
+        z = zmin + (py + 0.5) * mpp_y
+        jitter = ((int(px) * 73856093) ^ (int(py) * 19349663)) & 1023
+        r = radius * (0.88 + 0.24 * jitter / 1023.0)
+        height = 3.2 + r * 2.1 + 2.2 * (((jitter >> 3) & 255) / 255.0)
+        # Conifers every 7th jitter class (forest look, matches trees.py ~14%).
+        variant = 1 if (jitter % 7) == 0 else 0
+        trees.append((x, z, r, height, variant))
+    print(f'trees detected: {len(trees)}')
+
+    # --- Preview ------------------------------------------------------------
+    if args.mask_out:
+        vis = rgb.copy()
+        vis[mask > 0] = (0.55 * vis[mask > 0] + 0.45 * np.array([0, 255, 80])).astype(np.uint8)
+        Image.fromarray(vis).save(args.mask_out)
+        print('mask preview ->', args.mask_out)
+    if args.preview:
+        vis = rgb.copy()
+        for x, z, r, height, variant in trees:
+            px, py = to_px(x, z)
+            col = (255, 40, 40) if variant == 0 else (255, 190, 40)
+            cv2.circle(vis, (int(round(px)), int(round(py))), max(2, int(round(r / mpp))), col, max(1, int(round(1.0 / mpp))))
+        Image.fromarray(vis).save(args.preview)
+        print('tree preview ->', args.preview)
+    if args.dry_run:
+        return
+
+    # --- Merge into trees.json ---------------------------------------------
+    trees_path = Path(args.trees)
+    data = json.loads(trees_path.read_text(encoding='utf-8'))
+    kept = []
+    removed = 0
+    for t in data['trees']:
+        if xmin <= t[0] <= xmax and zmin <= t[1] <= zmax:
+            removed += 1
+        else:
+            kept.append(t)
+    for x, z, r, height, variant in trees:
+        kept.append([round(x, 1), round(z, 1), round(r, 1), round(height, 1), variant])
+    data['trees'] = kept
+    data['count'] = len(kept)
+    data['source'] = (
+        'tree crowns detected on Yandex satellite z18 (village) and Google satellite z19 '
+        '(square-by-square retrace), point-packed by canopy distance transform'
+    )
+    trees_path.write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8')
+    print(f'replaced {removed} old trees with {len(trees)} new; total {len(kept)} -> {trees_path}')
+
+
+if __name__ == '__main__':
+    main()
