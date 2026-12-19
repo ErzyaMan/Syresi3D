@@ -113,10 +113,23 @@ def main() -> None:
     ap.add_argument('--preview', default=None)
     ap.add_argument('--mask-out', default=None)
     ap.add_argument('--open-dark-frac', type=float, default=0.0)
+    ap.add_argument('--empty', action='store_true',
+                    help='clear trees inside the bbox (verified square with no tree crowns)')
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
     xmin, xmax, zmin, zmax = args.bbox
     zoom = args.zoom
+    if args.empty:
+        trees_path = Path(args.trees)
+        data = json.loads(trees_path.read_text(encoding='utf-8'))
+        kept = [t for t in data['trees'] if not (xmin <= t[0] <= xmax and zmin <= t[1] <= zmax)]
+        removed = len(data['trees']) - len(kept)
+        if not args.dry_run:
+            data['trees'] = kept
+            data['count'] = len(kept)
+            trees_path.write_text(json.dumps(data, separators=(',', ':')), encoding='utf-8')
+        print(f'empty square: removed {removed} old trees, total {len(kept)} -> {trees_path}')
+        return
 
     rgb, (tx0, ty0, tx0f, ty0f, tx1f, ty1f) = stitch(xmin, xmax, zmin, zmax, zoom)
     h, w = rgb.shape[:2]
