@@ -9,6 +9,11 @@ the square are replaced; records outside are kept.
 Usage:
   python scripts/imagery/google_trees.py --bbox -2000 -1700 -2000 -1700 \
       --preview data/imagery/work/sq_trees_preview.png
+
+--open-dark-frac N (default 0 = off) keeps peaks outside wood landuse
+polygons only when at least fraction N of a 3 m box around the peak is dark
+canopy/shadow; open meadows then get isolated real trees instead of grass
+patches that happen to pass the green mask. Add landuse wood polygons first.
 """
 from __future__ import annotations
 
@@ -53,6 +58,19 @@ def load(name: str):
         return json.load(f)
 
 
+def point_in_ring(x: float, z: float, ring) -> bool:
+    inside = False
+    n = len(ring)
+    j = n - 1
+    for i in range(n):
+        xi, zi = ring[i]
+        xj, zj = ring[j]
+        if (zi > z) != (zj > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
 def stitch(xmin: float, xmax: float, zmin: float, zmax: float, zoom: int):
     lon_w = CENTER[1] + xmin / MPLON
     lon_e = CENTER[1] + xmax / MPLON
@@ -94,6 +112,7 @@ def main() -> None:
     ap.add_argument('--trees', default=str(DATA / 'trees.json'))
     ap.add_argument('--preview', default=None)
     ap.add_argument('--mask-out', default=None)
+    ap.add_argument('--open-dark-frac', type=float, default=0.0)
     ap.add_argument('--dry-run', action='store_true')
     args = ap.parse_args()
     xmin, xmax, zmin, zmax = args.bbox
@@ -209,24 +228,43 @@ def main() -> None:
     print(f'candidate peaks: {len(peaks)}')
 
     blocked = np.zeros((h, w), dtype=np.uint8)
+    wood_rings = []
+    if args.open_dark_frac > 0:
+        try:
+            wood_rings = [a['ring'] for a in load('landuse.json')['areas'] if a.get('kind') == 'wood']
+        except FileNotFoundError:
+            wood_rings = []
+        dark_box = max(2, int(round(3.0 / mpp)))
+        open_kept = 0
+        open_dropped = 0
     trees: list[tuple[float, float, float, float, int]] = []
     max_r = 6.0
     for py, px in peaks:
         if blocked[py, px]:
             continue
+        x = xmin + (px + 0.5) * mpp_x
+        z = zmin + (py + 0.5) * mpp_y
+        if wood_rings and not any(point_in_ring(x, z, ring) for ring in wood_rings):
+            y0, y1 = max(0, py - dark_box), min(h, py + dark_box + 1)
+            x0, x1 = max(0, px - dark_box), min(w, px + dark_box + 1)
+            frac = float(dark[y0:y1, x0:x1].mean())
+            if frac < args.open_dark_frac:
+                open_dropped += 1
+                continue
+            open_kept += 1
         edt_m = float(dist[py, px]) * mpp
         radius = min(max_r, max(1.6, edt_m * 1.15))
         # One tree per isolated crown blob; dense forest gets points spaced by crown size.
         spacing_px = max(1.2 / mpp, radius * 0.95 / mpp)
         cv2.circle(blocked, (int(px), int(py)), int(round(spacing_px)), 255, -1)
-        x = xmin + (px + 0.5) * mpp_x
-        z = zmin + (py + 0.5) * mpp_y
         jitter = ((int(px) * 73856093) ^ (int(py) * 19349663)) & 1023
         r = radius * (0.88 + 0.24 * jitter / 1023.0)
         height = 3.2 + r * 2.1 + 2.2 * (((jitter >> 3) & 255) / 255.0)
         # Conifers every 7th jitter class (forest look, matches trees.py ~14%).
         variant = 1 if (jitter % 7) == 0 else 0
         trees.append((x, z, r, height, variant))
+    if args.open_dark_frac > 0:
+        print(f'open-area filter: kept {open_kept}, dropped {open_dropped}')
     print(f'trees detected: {len(trees)}')
 
     # --- Preview ------------------------------------------------------------
