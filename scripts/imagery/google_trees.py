@@ -126,10 +126,20 @@ def main() -> None:
     mean = cv2.boxFilter(gray, -1, (win, win))
     mean2 = cv2.boxFilter(gray * gray, -1, (win, win))
     std = np.sqrt(np.maximum(mean2 - mean * mean, 0))
-    del R, G, B, gray, mean, mean2, rgb_f
+    # Wide texture window (~2.5 m at z19) separates lumpy canopy from smooth ground.
+    win2 = 15
+    mean_w = cv2.boxFilter(gray, -1, (win2, win2))
+    mean2_w = cv2.boxFilter(gray * gray, -1, (win2, win2))
+    std_wide = np.sqrt(np.maximum(mean2_w - mean_w * mean_w, 0))
+    del R, G, B, mean, mean2, mean_w, mean2_w, rgb_f
 
-    cand = (exg > 0.03) & (std > 0.03) & (v < 0.58)
-    del exg, std, v
+    # Green crowns plus dark/brown autumnal and conifer canopy: the second term
+    # catches textured, darker crowns that carry little green excess, while
+    # requiring a wide texture window so rough meadow is not mistaken for trees.
+    green = (exg > 0.03) & (std > 0.03) & (v < 0.58)
+    dark = (gray < 0.30) & (std_wide > 0.105) & (std > 0.05)
+    cand = green | dark
+    del exg, std, std_wide, v, gray
     mask = cand.astype(np.uint8) * 255
     del cand
     mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
