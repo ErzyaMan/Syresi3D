@@ -210,6 +210,14 @@ def main() -> None:
         line_px([proj(lat, lon) for lat, lon in r['line']], ROAD_WIDTHS.get(r.get('highway', ''), 4.0) + 2.0)
     for st in village['streams']:
         line_px([proj(lat, lon) for lat, lon in st['line']], 2.0)
+    # Extra tracks (Yandex-traced and Google-traced square by square) are local metres.
+    try:
+        extra_tracks = load('tracks.json')
+    except FileNotFoundError:
+        extra_tracks = {'tracks': []}
+    for t in extra_tracks.get('tracks', []):
+        width_m = t.get('width') or {'forest': 2.2, 'field': 2.6, 'dirt': 2.4}.get(t.get('kind', ''), 2.5)
+        line_px(t.get('line', []), float(width_m) + 2.0)
     excluded = cv2.dilate(excluded, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
     mask[excluded > 0] = 0
     del excluded
