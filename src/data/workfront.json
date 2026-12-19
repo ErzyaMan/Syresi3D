@@ -1,0 +1,9 @@
+{
+  "source": "Google z19 square-by-square retrace work front",
+  "extent": { "xmin": -2000, "xmax": 5500, "zmin": -2000, "zmax": 2800 },
+  "step": 300,
+  "start": { "x": -2000, "z": -2000 },
+  "direction": "east",
+  "current": { "xmin": -2000, "xmax": -1700, "zmin": -2000, "zmax": -1700 },
+  "processed": []
+}

@@ -15,6 +15,7 @@ import gardensJson from './data/gardens.json';
 import yardsJson from './data/yards.json';
 import sandJson from './data/sand.json';
 import waterJson from './data/water.json';
+import workfrontJson from './data/workfront.json';
 import { projectRing } from './geo/project';
 import { createTerrain, type TerrainData } from './geo/terrain';
 import type { FenceData } from './model/fences';
@@ -25,6 +26,7 @@ import { mergeWaterAreas, type ExtraWaterData } from './model/water';
 import type { TrackData } from './model/tracks';
 import type { TreeData } from './model/trees';
 import type { VillageData } from './model/types';
+import { buildWorkfrontMarker, focusWorkfront, type WorkfrontData } from './model/workfront';
 import {
   buildVillage,
   type RoadSurfaceData,
@@ -58,6 +60,10 @@ const details = {
 };
 const model = buildVillage(data, terrain, trees, details);
 viewer.scene.add(model.group);
+
+// Start flag, sweep arrow and current square of the Google-z19 retrace.
+const workfront = workfrontJson as unknown as WorkfrontData;
+viewer.scene.add(buildWorkfrontMarker(workfront, terrain));
 
 const walkWorld = createWalkWorld({
   terrain,
@@ -119,6 +125,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-view]')
       syncWalkButton();
     }
     card.hide();
+    if (button.dataset.view === 'workfront') {
+      focusWorkfront(viewer, terrain, workfront);
+      return;
+    }
     setView(viewer, button.dataset.view as ViewName);
   });
 }
@@ -152,7 +162,7 @@ const toggleWalk = (): void => {
 
 // Debug/inspection hook: lets tooling and the browser console read or move the
 // camera and inspect the built model without touching the UI.
-(window as unknown as { __syresi?: unknown }).__syresi = { viewer, model, terrain, data, walk, walkWorld };
+(window as unknown as { __syresi?: unknown }).__syresi = { viewer, model, terrain, data, walk, walkWorld, workfront };
 
 window.addEventListener('keydown', (e) => {
   if (e.repeat) return;
