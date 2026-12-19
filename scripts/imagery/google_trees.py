@@ -237,14 +237,19 @@ def main() -> None:
 
     blocked = np.zeros((h, w), dtype=np.uint8)
     wood_rings = []
+    farm_rings = []
     if args.open_dark_frac > 0:
         try:
-            wood_rings = [a['ring'] for a in load('landuse.json')['areas'] if a.get('kind') == 'wood']
+            areas = load('landuse.json')['areas']
         except FileNotFoundError:
-            wood_rings = []
+            areas = []
+        wood_rings = [a['ring'] for a in areas if a.get('kind') == 'wood']
+        # Crop fields carry no trees: drop peaks inside farmland polygons.
+        farm_rings = [a['ring'] for a in areas if a.get('kind') == 'farmland']
         dark_box = max(2, int(round(3.0 / mpp)))
         open_kept = 0
         open_dropped = 0
+        farm_dropped = 0
     trees: list[tuple[float, float, float, float, int]] = []
     max_r = 6.0
     for py, px in peaks:
@@ -252,7 +257,10 @@ def main() -> None:
             continue
         x = xmin + (px + 0.5) * mpp_x
         z = zmin + (py + 0.5) * mpp_y
-        if wood_rings and not any(point_in_ring(x, z, ring) for ring in wood_rings):
+        if (wood_rings or farm_rings) and not any(point_in_ring(x, z, ring) for ring in wood_rings):
+            if any(point_in_ring(x, z, ring) for ring in farm_rings):
+                farm_dropped += 1
+                continue
             y0, y1 = max(0, py - dark_box), min(h, py + dark_box + 1)
             x0, x1 = max(0, px - dark_box), min(w, px + dark_box + 1)
             frac = float(dark[y0:y1, x0:x1].mean())
@@ -272,7 +280,7 @@ def main() -> None:
         variant = 1 if (jitter % 7) == 0 else 0
         trees.append((x, z, r, height, variant))
     if args.open_dark_frac > 0:
-        print(f'open-area filter: kept {open_kept}, dropped {open_dropped}')
+        print(f'open-area filter: kept {open_kept}, dropped {open_dropped}, farmland dropped {farm_dropped}')
     print(f'trees detected: {len(trees)}')
 
     # --- Preview ------------------------------------------------------------
