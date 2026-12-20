@@ -19,7 +19,12 @@ export interface RoadData {
 export interface WaterAreaData {
   id: string;
   name?: string;
+  // Outer banks (closed lat/lon rings). Every ring is a separate water body;
+  // islands are cut out of the area with `holes`.
   rings: LatLon[][];
+  // Closed lat/lon rings of land islands inside this water area. They are
+  // projected and subtracted from the water surface, terrain bed and walk map.
+  holes?: LatLon[][];
 }
 
 export interface StreamData {

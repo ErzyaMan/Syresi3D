@@ -11,6 +11,7 @@ export const WATER_SURFACE_OFFSET = 0.08;
 export interface WaterLevel {
   area: WaterAreaData;
   rings: Point[][];
+  holes: Point[][]; // land cutouts (islands) in local metres, open rings
   level: number; // metres above sea level
 }
 
@@ -27,7 +28,14 @@ export function pointInRing(point: Point, ring: Point[]): boolean {
   return inside;
 }
 
-function ringBounds(ring: Point[]): { minX: number; maxX: number; minZ: number; maxZ: number } {
+interface RingBounds {
+  minX: number;
+  maxX: number;
+  minZ: number;
+  maxZ: number;
+}
+
+function ringBounds(ring: Point[]): RingBounds {
   let minX = Infinity;
   let maxX = -Infinity;
   let minZ = Infinity;
@@ -43,24 +51,27 @@ function ringBounds(ring: Point[]): { minX: number; maxX: number; minZ: number; 
 
 // Water surface elevation per area: the 20th percentile of terrain nodes
 // inside the polygon (ignores bank pixels), with a denser fallback for small
-// ponds that contain no fine grid nodes at all.
-function computeLevel(terrain: Terrain, ring: Point[]): number {
+// ponds that contain no fine grid nodes at all. Island holes are dry land and
+// are excluded from the sample.
+function computeLevel(terrain: Terrain, ring: Point[], holes: Point[][], bounds: RingBounds): number {
   const fine = terrain.data.fine;
-  const bounds = terrain.fineBounds;
-  const dx = (bounds.maxX - bounds.minX) / (fine.cols - 1);
-  const dz = (bounds.maxZ - bounds.minZ) / (fine.rows - 1);
-  const bb = ringBounds(ring);
+  const grid = terrain.fineBounds;
+  const dx = (grid.maxX - grid.minX) / (fine.cols - 1);
+  const dz = (grid.maxZ - grid.minZ) / (fine.rows - 1);
+  const bb = bounds;
   const values: number[] = [];
+  const wet = (point: Point): boolean =>
+    pointInRing(point, ring) && !holes.some((hole) => pointInRing(point, hole));
 
-  const c0 = Math.max(0, Math.ceil((bb.minX - bounds.minX) / dx));
-  const c1 = Math.min(fine.cols - 1, Math.floor((bb.maxX - bounds.minX) / dx));
-  const r0 = Math.max(0, Math.ceil((bb.minZ - bounds.minZ) / dz));
-  const r1 = Math.min(fine.rows - 1, Math.floor((bb.maxZ - bounds.minZ) / dz));
+  const c0 = Math.max(0, Math.ceil((bb.minX - grid.minX) / dx));
+  const c1 = Math.min(fine.cols - 1, Math.floor((bb.maxX - grid.minX) / dx));
+  const r0 = Math.max(0, Math.ceil((bb.minZ - grid.minZ) / dz));
+  const r1 = Math.min(fine.rows - 1, Math.floor((bb.maxZ - grid.minZ) / dz));
   for (let r = r0; r <= r1; r++) {
-    const z = bounds.minZ + r * dz;
+    const z = grid.minZ + r * dz;
     for (let c = c0; c <= c1; c++) {
-      const x = bounds.minX + c * dx;
-      if (pointInRing([x, z], ring)) values.push(fine.heights[r * fine.cols + c] / 10);
+      const x = grid.minX + c * dx;
+      if (wet([x, z])) values.push(fine.heights[r * fine.cols + c] / 10);
     }
   }
 
@@ -68,7 +79,7 @@ function computeLevel(terrain: Terrain, ring: Point[]): number {
     const step = 4;
     for (let z = bb.minZ; z <= bb.maxZ; z += step) {
       for (let x = bb.minX; x <= bb.maxX; x += step) {
-        if (pointInRing([x, z], ring)) values.push(terrain.heightAt(x, z));
+        if (wet([x, z])) values.push(terrain.heightAt(x, z));
       }
     }
   }
@@ -88,18 +99,23 @@ export function computeWaterLevels(terrain: Terrain, waterAreas: WaterAreaData[]
       const rings = area.rings
         .map((ring) => projectRing(ring).slice(0, -1))
         .filter((ring) => ring.length >= 3);
+      const holes = (area.holes ?? [])
+        .map((ring) => projectRing(ring).slice(0, -1))
+        .filter((ring) => ring.length >= 3);
       // Use the largest ring to estimate the surface level.
       let largest = rings[0];
       let largestSpan = 0;
+      let largestBounds = ringBounds(rings[0]);
       for (const ring of rings) {
         const b = ringBounds(ring);
         const span = (b.maxX - b.minX) * (b.maxZ - b.minZ);
         if (span > largestSpan) {
           largestSpan = span;
           largest = ring;
+          largestBounds = b;
         }
       }
-      return { area, rings, level: computeLevel(terrain, largest) };
+      return { area, rings, holes, level: computeLevel(terrain, largest, holes, largestBounds) };
     })
     .filter((w) => w.rings.length > 0);
 }
@@ -129,8 +145,19 @@ export function buildContours(terrain: Terrain, levels: WaterLevel[] = []): THRE
 
   // Nodes lowered into water beds must not produce floating isolines.
   const washed = new Uint8Array(fine.cols * fine.rows);
-  const water = levels.map((w) => ({ rings: w.rings, bounds: w.rings.map(ringBounds) }));
+  const water = levels.map((w) => ({
+    rings: w.rings,
+    bounds: w.rings.map(ringBounds),
+    holes: w.holes,
+    holeBounds: w.holes.map(ringBounds),
+  }));
+  const inWater = (point: Point, w: (typeof water)[number]): boolean => {
+    if (!w.rings.some((ring) => pointInRing(point, ring))) return false;
+    return !w.holes.some((hole) => pointInRing(point, hole));
+  };
   for (const w of water) {
+    // Island holes are only cut out of the outer ring they sit in; scanning the
+    // outer bounding box and rejecting hole points covers that without clipping.
     for (let i = 0; i < w.rings.length; i++) {
       const bb = w.bounds[i];
       const c0 = Math.max(0, Math.ceil((bb.minX - b.minX) / dx));
@@ -139,7 +166,8 @@ export function buildContours(terrain: Terrain, levels: WaterLevel[] = []): THRE
       const r1 = Math.min(fine.rows - 1, Math.floor((bb.maxZ - b.minZ) / dz));
       for (let r = r0; r <= r1; r++) {
         for (let c = c0; c <= c1; c++) {
-          if (pointInRing([xOf(c), zOf(r)], w.rings[i])) washed[r * fine.cols + c] = 1;
+          const point: Point = [xOf(c), zOf(r)];
+          if (inWater(point, w)) washed[r * fine.cols + c] = 1;
         }
       }
     }
@@ -239,6 +267,7 @@ export function buildGround(terrain: Terrain, levels: WaterLevel[]): THREE.Mesh 
   const water = levels.map((w) => ({
     rings: w.rings,
     bounds: w.rings.map(ringBounds),
+    holes: w.holes,
     top: w.level - WATER_BED_DEPTH,
   }));
 
@@ -252,11 +281,18 @@ export function buildGround(terrain: Terrain, levels: WaterLevel[]): THREE.Mesh 
       let y = terrain.heightAt(x, z);
       if (x >= b.minX - 1e-6 && x <= b.maxX + 1e-6 && z >= b.minZ - 1e-6 && z <= b.maxZ + 1e-6) {
         for (const w of water) {
+          let inRing = false;
           for (let i = 0; i < w.rings.length; i++) {
             const bb = w.bounds[i];
             if (x < bb.minX || x > bb.maxX || z < bb.minZ || z > bb.maxZ) continue;
-            if (pointInRing([x, z], w.rings[i])) y = Math.min(y, w.top);
+            if (pointInRing([x, z], w.rings[i])) {
+              inRing = true;
+              break;
+            }
           }
+          if (!inRing) continue;
+          if (w.holes.some((hole) => pointInRing([x, z], hole))) continue;
+          y = Math.min(y, w.top);
         }
       }
       const i = (r * nx + c) * 3;

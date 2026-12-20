@@ -93,9 +93,16 @@ export function buildLanduse(data: LanduseData, terrain: Terrain, waterLevels: W
     const vertex = (x: number, z: number): void => {
       let y = terrain.heightAt(x, z);
       for (const w of waterLevels) {
+        let inWater = false;
         for (const ring of w.rings) {
-          if (pointInWaterRing([x, z], ring)) y = Math.min(y, w.level - WATER_BED_DEPTH);
+          if (pointInWaterRing([x, z], ring)) {
+            inWater = true;
+            break;
+          }
         }
+        if (!inWater) continue;
+        if (w.holes.some((hole) => pointInWaterRing([x, z], hole))) continue;
+        y = Math.min(y, w.level - WATER_BED_DEPTH);
       }
       positions.push(x, y + LANDUSE_LIFT, z);
       colors.push(r, g, b);

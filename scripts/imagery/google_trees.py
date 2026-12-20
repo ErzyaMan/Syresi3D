@@ -186,10 +186,13 @@ def main() -> None:
     # --- Exclude buildings, water, roads and streams ----------------------
     excluded = np.zeros((h, w), dtype=np.uint8)
 
-    def fill_ring(ring):
+    def rasterize_ring(ring, target, value):
         pts = np.array([[int(round(px)), int(round(py))] for px, py in (to_px(x, z) for x, z in ring)], dtype=np.int32)
         if len(pts) >= 3:
-            cv2.fillPoly(excluded, [pts], 255)
+            cv2.fillPoly(target, [pts], value)
+
+    def fill_ring(ring):
+        rasterize_ring(ring, excluded, 255)
 
     def line_px(pts, width_m):
         arr = np.array([[int(round(px)), int(round(py))] for px, py in (to_px(x, z) for x, z in pts)], dtype=np.int32)
@@ -210,15 +213,25 @@ def main() -> None:
 
     for b in village['buildings']:
         fill_ring([proj(lat, lon) for lat, lon in b['ring']])
-    for wa in village['waterAreas']:
-        for ring in wa['rings']:
-            fill_ring([proj(lat, lon) for lat, lon in ring])
     try:
         extra_water = load('water.json')
     except FileNotFoundError:
         extra_water = {'areas': []}
+    # Effective water = remaining OSM water (areas replaced via `replaces` are
+    # dropped) + traced areas, with traced island holes carved back out as land
+    # so trees may grow on islands but never on real water.
+    replaced = set(extra_water.get('replaces', []))
+    water_excl = np.zeros((h, w), dtype=np.uint8)
+    for wa in village['waterAreas']:
+        if wa.get('id') in replaced:
+            continue
+        for ring in wa['rings']:
+            rasterize_ring([proj(lat, lon) for lat, lon in ring], water_excl, 255)
     for a in extra_water.get('areas', []):
-        fill_ring(a.get('ring', []))
+        rasterize_ring(a.get('ring', []), water_excl, 255)
+    for island in extra_water.get('islands', []):
+        rasterize_ring(island.get('ring', []), water_excl, 0)
+    excluded = np.maximum(excluded, water_excl)
     for r in village['roads']:
         line_px([proj(lat, lon) for lat, lon in r['line']], ROAD_WIDTHS.get(r.get('highway', ''), 4.0) + 2.0)
     for st in village['streams']:

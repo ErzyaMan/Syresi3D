@@ -245,15 +245,23 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
     insertGrid(buildingGrid, index, poly.minX, poly.maxX, poly.minZ, poly.maxZ);
   }
   // --- Water polygons ------------------------------------------------------
-  const waterRings: Poly[] = [];
+  // One entry per outer water ring; island holes are subtracted from the outer
+  // ring that contains them.
+  const waterPolys: { poly: Poly; holes: Poly[] }[] = [];
   const waterGrid = createGrid(64);
   for (const area of village.waterAreas) {
+    const areaHoles: Poly[] = [];
+    for (const hole of area.holes ?? []) {
+      const pts = projectRing(hole).slice(0, -1);
+      if (pts.length >= 3) areaHoles.push(makePoly(pts));
+    }
     for (const ring of area.rings) {
       const pts = projectRing(ring).slice(0, -1);
       if (pts.length < 3) continue;
       const poly = makePoly(pts);
-      const index = waterRings.length;
-      waterRings.push(poly);
+      const holes = areaHoles.filter((hole) => pointInRing(hole.ring[0], poly.ring));
+      const index = waterPolys.length;
+      waterPolys.push({ poly, holes });
       insertGrid(waterGrid, index, poly.minX, poly.maxX, poly.minZ, poly.maxZ);
     }
   }
@@ -322,7 +330,7 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
   }
 
   // Reusable dedupe stamp for grid queries.
-  const stamp = new Int32Array(Math.max(polys.length, waterRings.length, fenceSegs.length, treePoints.length, surfaces.length, 1));
+  const stamp = new Int32Array(Math.max(polys.length, waterPolys.length, fenceSegs.length, treePoints.length, surfaces.length, 1));
   let queryId = 0;
   const stampFor = (length: number): Int32Array => (stamp.length >= length ? stamp : new Int32Array(length));
 
@@ -347,11 +355,20 @@ export function createWalkWorld(input: WalkWorldInput): WalkWorld {
   const tmpSurfaces: number[] = [];
 
   const insideWater = (x: number, z: number): boolean => {
-    queryUnique(waterGrid, x, x, z, z, waterRings.length, tmpWater);
+    queryUnique(waterGrid, x, x, z, z, waterPolys.length, tmpWater);
     for (const id of tmpWater) {
-      const w = waterRings[id];
-      if (x < w.minX || x > w.maxX || z < w.minZ || z > w.maxZ) continue;
-      if (pointInRing([x, z], w.ring)) return true;
+      const { poly, holes } = waterPolys[id];
+      if (x < poly.minX || x > poly.maxX || z < poly.minZ || z > poly.maxZ) continue;
+      if (!pointInRing([x, z], poly.ring)) continue;
+      let inHole = false;
+      for (const hole of holes) {
+        if (x < hole.minX || x > hole.maxX || z < hole.minZ || z > hole.maxZ) continue;
+        if (pointInRing([x, z], hole.ring)) {
+          inHole = true;
+          break;
+        }
+      }
+      if (!inHole) return true;
     }
     return false;
   };

@@ -11,6 +11,7 @@ import roadsJson from '../src/data/roads.json';
 import tracksJson from '../src/data/tracks.json';
 import fencesJson from '../src/data/fences.json';
 import landuseJson from '../src/data/landuse.json';
+import waterJson from '../src/data/water.json';
 import { projectRing } from '../src/geo/project.ts';
 import { createTerrain, type TerrainData } from '../src/geo/terrain.ts';
 import { pointInRing } from '../src/model/ground.ts';
@@ -20,6 +21,7 @@ import type { FenceData } from '../src/model/fences.ts';
 import type { LanduseData } from '../src/model/landuse.ts';
 import type { TrackData } from '../src/model/tracks.ts';
 import type { Point, VillageData } from '../src/model/types.ts';
+import { mergeWaterAreas, type ExtraWaterData } from '../src/model/water.ts';
 import {
   buildVillage,
   FLOOR_LIFT,
@@ -80,10 +82,14 @@ const SQUARES = [
   SOUTH_WEST_FIELDS,
   NORTH_WEST_OUTER,
 ];
-// Sura floodplain squares (outside the village grid) where beaches and sand spits are traced.
+// Sura floodplain squares (outside the village grid) where beaches, sandbars and
+// sand spits are traced: oxbows, row-1 q18/q20 floodplain, east-bank bluff.
 const FLOODPLAIN_SQUARES = [
   { xmin: 3500, xmax: 3850, zmin: 400, zmax: 1500 },
   { xmin: 3700, xmax: 4950, zmin: -850, zmax: 500 },
+  { xmin: 3100, xmax: 3400, zmin: -2000, zmax: -1700 },
+  { xmin: 3700, xmax: 4000, zmin: -2000, zmax: -1700 },
+  { xmin: 4800, xmax: 4950, zmin: -950, zmax: -500 },
 ];
 
 function ringArea(ring: Point[]): number {
@@ -267,7 +273,7 @@ describe('gardens, yards and sand data (pilot square)', () => {
     expect(counts).toEqual(yards.kinds);
   });
 
-  it('sand holds the traced village banks and floodplain beaches, staying out of OSM water', () => {
+  it('sand holds the traced village banks and floodplain beaches, staying out of effective water', () => {
     expect(sand.areas.length).toBe(sand.count);
     expect(sand.count).toBeGreaterThanOrEqual(1);
     const counts: Record<string, number> = {};
@@ -281,10 +287,40 @@ describe('gardens, yards and sand data (pilot square)', () => {
     expect(counts).toEqual(sand.kinds);
     expect(sand.areas.some((a) => a.kind === 'spit')).toBe(true);
     expect(sand.areas.some((a) => a.kind === 'beach')).toBe(true);
+    expect(sand.areas.some((a) => a.kind === 'bank')).toBe(true);
+    // Row-1 floodplain patches: q18 shoreline bars, q20 peninsula/islets, east-bank bluff.
+    for (const id of [
+      's-sura-bar-q18-1',
+      's-sura-bar-q18-2',
+      's-sura-bar-q18-3',
+      's-pen-q20-tip',
+      's-pen-q20-flat',
+      's-islet-q20-north',
+      's-sura-bluff-ne',
+    ]) {
+      expect(sand.areas.some((a) => a.id === id), `${id} missing`).toBe(true);
+    }
 
-    // Sand patches must not sink under the lowered OSM water beds: keep at most a
-    // trace of shoreline rounding inside OSM water polygons.
-    const waterRings = village.waterAreas.flatMap((w) => w.rings.map((r) => projectRing(r).slice(0, -1)));
+    // Sand patches must stay on land: effective water is the merged set of
+    // remaining OSM water areas plus traced water areas, with island holes cut out.
+    const mergedWater = mergeWaterAreas(village, waterJson as unknown as ExtraWaterData);
+    const waterAreas = mergedWater.waterAreas.map((w) => ({
+      rings: w.rings.map((r) => {
+        const ring = projectRing(r).slice(0, -1);
+        return { ring, ...bounds(ring) };
+      }),
+      holes: (w.holes ?? []).map((h) => {
+        const ring = projectRing(h).slice(0, -1);
+        return { ring, ...bounds(ring) };
+      }),
+    }));
+    const inEffectiveWater = (p: Point): boolean =>
+      waterAreas.some(
+        (w) =>
+          w.rings.some(
+            (r) => p[0] >= r.minX && p[0] <= r.maxX && p[1] >= r.minZ && p[1] <= r.maxZ && pointInRing(p, r.ring),
+          ) && !w.holes.some((h) => p[0] >= h.minX && p[0] <= h.maxX && p[1] >= h.minZ && p[1] <= h.maxZ && pointInRing(p, h.ring)),
+      );
     for (const area of sand.areas) {
       const b = bounds(area.ring);
       let inside = 0;
@@ -294,17 +330,18 @@ describe('gardens, yards and sand data (pilot square)', () => {
           const p: Point = [x, z];
           if (!pointInRing(p, area.ring)) continue;
           total++;
-          if (waterRings.some((w) => pointInRing(p, w))) inside++;
+          if (inEffectiveWater(p)) inside++;
         }
       }
-      expect(total === 0 ? 0 : inside / total, `${area.id} inside OSM water`).toBeLessThanOrEqual(0.02);
+      expect(total === 0 ? 0 : inside / total, `${area.id} inside effective water`).toBeLessThanOrEqual(0.02);
     }
 
     expect(patchColor('sand', 'beach', 's1')).not.toBeNull();
     expect(patchColor('sand', 'spit', 's1')).not.toBeNull();
+    expect(patchColor('sand', 'bank', 's1')).not.toBeNull();
     expect(patchColor('sand', 'unknown', 's1')).toBeNull();
     expect(patchColor('gardens', 'tilled', 'g1')).not.toBe(patchColor('gardens', 'allotment', 'g1'));
-  });
+  }, 30000);
 });
 
 describe('extras rendering and collisions', () => {

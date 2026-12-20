@@ -13,6 +13,7 @@ import {
   buildContours,
   buildGround,
   computeWaterLevels,
+  pointInRing,
   WATER_SURFACE_OFFSET,
   type WaterLevel,
 } from './ground.ts';
@@ -85,12 +86,18 @@ function buildWater(levels: WaterLevel[], terrain: Terrain, data: VillageData, b
   const group = new THREE.Group();
   group.name = 'water';
   const mat = new THREE.MeshLambertMaterial({ color: '#5f93bf', side: THREE.DoubleSide });
-  for (const { area, level } of levels) {
-    // Every ring is an outer bank; separate rings never act as holes here.
-    area.rings.forEach((ring, ringIndex) => {
-      const pts = projectRing(ring).slice(0, -1); // drop closing point for Shape
-      if (pts.length < 3) return;
+  for (const { area, level, rings, holes } of levels) {
+    // Every outer ring is a separate bank; island holes are cut out of the
+    // outer ring that contains them.
+    rings.forEach((ring, ringIndex) => {
+      if (ring.length < 3) return;
+      const pts = ring; // open ring in local metres
       const shape = new THREE.Shape(pts.map(([x, z]) => new THREE.Vector2(x, -z)));
+      for (const hole of holes) {
+        if (hole.length >= 3 && pointInRing(hole[0], ring)) {
+          shape.holes.push(new THREE.Path(hole.map(([x, z]) => new THREE.Vector2(x, -z))));
+        }
+      }
       const geo = new THREE.ShapeGeometry(shape);
       geo.rotateX(-Math.PI / 2);
       const mesh = new THREE.Mesh(geo, mat);

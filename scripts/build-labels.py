@@ -53,6 +53,134 @@ def centroid(pts: list[tuple[float, float]]) -> tuple[float, float]:
     return sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts)
 
 
+def point_in_ring(x: float, z: float, ring: list[tuple[float, float]]) -> bool:
+    inside = False
+    n = len(ring)
+    j = n - 1
+    for i in range(n):
+        xi, zi = ring[i]
+        xj, zj = ring[j]
+        if (zi > z) != (zj > z) and x < (xj - xi) * (z - zi) / (zj - zi) + xi:
+            inside = not inside
+        j = i
+    return inside
+
+
+def dist_to_ring(x: float, z: float, ring: list[tuple[float, float]]) -> float:
+    best = float("inf")
+    n = len(ring)
+    for i in range(n):
+        x0, z0 = ring[i]
+        x1, z1 = ring[(i + 1) % n]
+        dx, dz = x1 - x0, z1 - z0
+        seg2 = dx * dx + dz * dz
+        t = 0.0 if seg2 < 1e-12 else max(0.0, min(1.0, ((x - x0) * dx + (z - z0) * dz) / seg2))
+        d = math.hypot(x - (x0 + dx * t), z - (z0 + dz * t))
+        if d < best:
+            best = d
+    return best
+
+
+def polygon_centroid(ring: list[tuple[float, float]]) -> tuple[float, float]:
+    a = 0.0
+    cx = 0.0
+    cz = 0.0
+    n = len(ring)
+    for i in range(n):
+        x0, z0 = ring[i]
+        x1, z1 = ring[(i + 1) % n]
+        cr = x0 * z1 - x1 * z0
+        a += cr
+        cx += (x0 + x1) * cr
+        cz += (z0 + z1) * cr
+    if abs(a) < 1e-9:
+        return centroid(ring)
+    return cx / (3.0 * a), cz / (3.0 * a)
+
+
+def interior_point(
+    ring: list[tuple[float, float]], holes: list[list[tuple[float, float]]] | None = None
+) -> tuple[float, float]:
+    """Point on water: polygon centroid when it sits well inside the banks,
+    otherwise the grid sample with the largest clearance from the banks."""
+    holes = holes or []
+
+    def ok(x: float, z: float) -> bool:
+        return point_in_ring(x, z, ring) and not any(point_in_ring(x, z, h) for h in holes)
+
+    cx, cz = polygon_centroid(ring)
+    xs = [p[0] for p in ring]
+    zs = [p[1] for p in ring]
+    step = max(1.0, max(max(xs) - min(xs), max(zs) - min(zs)) / 120.0)
+    best = None
+    best_d = -1.0
+    z = min(zs) + step / 2
+    while z < max(zs):
+        x = min(xs) + step / 2
+        while x < max(xs):
+            if ok(x, z):
+                d = dist_to_ring(x, z, ring)
+                for h in holes:
+                    d = min(d, dist_to_ring(x, z, h))
+                if d > best_d:
+                    best_d = d
+                    best = (x, z)
+            x += step
+        z += step
+    if ok(cx, cz) and dist_to_ring(cx, cz, ring) >= 0.5 * best_d:
+        return cx, cz
+    if best is not None:
+        return best
+    return cx, cz
+
+
+def ring_label_point(
+    ring: list[tuple[float, float]], frac: float, holes: list[list[tuple[float, float]]] | None = None
+) -> tuple[float, float]:
+    """Point at arc-length fraction `frac` of a bank ring, moved inward along the
+    bank normal to the centre of the channel (largest clearance from the banks)."""
+    holes = holes or []
+    n = len(ring)
+    per = [
+        math.hypot(ring[(i + 1) % n][0] - ring[i][0], ring[(i + 1) % n][1] - ring[i][1])
+        for i in range(n)
+    ]
+    total = sum(per)
+    target = max(0.0, min(1.0, frac)) * total
+    acc = 0.0
+    px = pz = tx = tz = 0.0
+    for i in range(n):
+        if acc + per[i] >= target and per[i] > 1e-9:
+            t = (target - acc) / per[i]
+            x0, z0 = ring[i]
+            x1, z1 = ring[(i + 1) % n]
+            px, pz = x0 + (x1 - x0) * t, z0 + (z1 - z0) * t
+            tx, tz = (x1 - x0) / per[i], (z1 - z0) / per[i]
+            break
+        acc += per[i]
+
+    def ok(x: float, z: float) -> bool:
+        return point_in_ring(x, z, ring) and not any(point_in_ring(x, z, h) for h in holes)
+
+    nx, nz = tz, -tx
+    if not ok(px + 3.0 * nx, pz + 3.0 * nz):
+        nx, nz = -nx, -nz
+    best = (px, pz)
+    best_d = -1.0
+    s = 3.0
+    while s <= 120.0:
+        x, z = px + s * nx, pz + s * nz
+        if ok(x, z):
+            d = dist_to_ring(x, z, ring)
+            for h in holes:
+                d = min(d, dist_to_ring(x, z, h))
+            if d > best_d:
+                best_d = d
+                best = (x, z)
+        s += 3.0
+    return best
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--village", default="src/data/village.json")
@@ -62,6 +190,7 @@ def main() -> None:
     village = json.loads(Path(args.village).read_text(encoding="utf-8"))
     water_path = Path(args.water) if args.water else Path(args.village).with_name("water.json")
     extra_water = json.loads(water_path.read_text(encoding="utf-8")) if water_path.exists() else {"areas": []}
+    replaced = set(extra_water.get("replaces", []))
     labels: list[dict] = []
 
     # Village name at the centre of the built-up area.
@@ -214,7 +343,7 @@ def main() -> None:
         return abs(sum(ring[i][0] * ring[(i + 1) % len(ring)][1] - ring[(i + 1) % len(ring)][0] * ring[i][1] for i in range(len(ring)))) / 2
 
     for water in village["waterAreas"]:
-        if water.get("name") or water["id"] == "relation/3471037" or len(water["rings"]) != 1:
+        if water["id"] in replaced or water.get("name") or len(water["rings"]) != 1:
             continue
         ring = [project(lat, lon) for lat, lon in water["rings"][0]]
         area = ring_area(ring)
@@ -236,15 +365,15 @@ def main() -> None:
 
     # Extra water bodies traced from satellite outside OSM (local metre rings).
     for area in extra_water.get("areas", []):
-        if area.get("name"):
+        if area.get("name") or area.get("kind") == "river":
             continue
-        ring = [tuple(p) for p in area["ring"]]
+        ring = [(float(p[0]), float(p[1])) for p in area["ring"]]
         if len(ring) < 3:
             continue
         area_m2 = ring_area(ring + [ring[0]])
         if area_m2 < 200:
             continue
-        cx, cz = centroid(ring)
+        cx, cz = interior_point(ring)
         oxbow = area.get("kind") == "oxbow" or area_m2 >= 15000
         labels.append({
             "id": f"lake-unnamed-{area['id']}",
@@ -258,35 +387,58 @@ def main() -> None:
             "size": "normal" if oxbow else "small",
         })
 
-    # Named water bodies (lakes, oxbows, backwaters) and the Sura river.
+    # Named water bodies (lakes, oxbows, backwaters).
     for water in village["waterAreas"]:
-        name = water.get("name")
-        rings = [[project(lat, lon) for lat, lon in ring] for ring in water["rings"]]
-        main_ring = max(rings, key=len)
-        if water["id"] == "relation/3471037":
-            # Sura: repeat its name along the visible river course.
-            pts = main_ring
-            total = polyline_length(pts)
-            if total > 100:
-                for k, frac in enumerate((0.12, 0.32, 0.52, 0.72, 0.9)):
-                    x, z, _ = point_at(pts, frac)
-                    labels.append({
-                        "id": f"river-sura-{k}",
-                        "kind": "river",
-                        "text": "Сура",
-                        "x": round(x, 1),
-                        "z": round(z, 1),
-                        "minDist": 0,
-                        "maxDist": 9000,
-                        "priority": 80,
-                        "size": "large",
-                    })
+        if water["id"] in replaced:
             continue
+        name = water.get("name")
         if not name:
             continue
+        rings = [[project(lat, lon) for lat, lon in ring] for ring in water["rings"]]
+        main_ring = max(rings, key=len)
         cx, cz = centroid(main_ring)
         labels.append({
             "id": f"lake-{water['id']}",
+            "kind": "lake",
+            "text": name,
+            "x": round(cx, 1),
+            "z": round(cz, 1),
+            "minDist": 0,
+            "maxDist": 4200,
+            "priority": 60,
+            "size": "normal",
+        })
+
+    # Named traced water bodies and river names repeated along the channel.
+    for area in extra_water.get("areas", []):
+        name = area.get("name")
+        ring = [(float(p[0]), float(p[1])) for p in area["ring"]]
+        if not name or len(ring) < 3:
+            continue
+        if area.get("kind") == "river":
+            holes = [
+                [(float(p[0]), float(p[1])) for p in isl["ring"]]
+                for isl in extra_water.get("islands", [])
+                if isl.get("area") == area["id"]
+            ]
+            rid = "sura" if area["id"] == "w-sura" else area["id"]
+            for k, frac in enumerate((0.035, 0.11, 0.27, 0.45, 0.63, 0.82)):
+                x, z = ring_label_point(ring, frac, holes)
+                labels.append({
+                    "id": f"river-{rid}-{k}",
+                    "kind": "river",
+                    "text": name,
+                    "x": round(x, 1),
+                    "z": round(z, 1),
+                    "minDist": 0,
+                    "maxDist": 9000,
+                    "priority": 80,
+                    "size": "large",
+                })
+            continue
+        cx, cz = interior_point(ring)
+        labels.append({
+            "id": f"lake-{area['id']}",
             "kind": "lake",
             "text": name,
             "x": round(cx, 1),
