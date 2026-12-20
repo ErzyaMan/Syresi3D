@@ -7,7 +7,10 @@ import roadsJson from '../src/data/roads.json';
 import fencesJson from '../src/data/fences.json';
 import landuseJson from '../src/data/landuse.json';
 import tracksJson from '../src/data/tracks.json';
+import waterJson from '../src/data/water.json';
 import { createTerrain, type TerrainData } from '../src/geo/terrain.ts';
+import { computeWaterLevels, withWaterCarving } from '../src/model/ground.ts';
+import { mergeWaterAreas, type ExtraWaterData } from '../src/model/water.ts';
 import { buildFences, type FenceData } from '../src/model/fences.ts';
 import { buildLanduse, landuseColor, type LanduseData } from '../src/model/landuse.ts';
 import { buildTracks, trackColor, trackWidth, type TrackData } from '../src/model/tracks.ts';
@@ -20,7 +23,9 @@ import {
   type RoofData,
 } from '../src/model/village.ts';
 
-const data = villageJson as unknown as VillageData;
+// Same effective water the app renders: the traced river replaces the offset
+// OSM polygons, so the test model must not carve the dropped OSM lake either.
+const data = mergeWaterAreas(villageJson as unknown as VillageData, waterJson as unknown as ExtraWaterData);
 const terrain = createTerrain(terrainJson as unknown as TerrainData);
 const roofs = roofsJson as unknown as RoofData;
 const roads = roadsJson as unknown as RoadWidthData & RoadSurfaceData;
@@ -179,6 +184,9 @@ describe('buildVillage with all satellite details', () => {
   });
 
   it('drapes road and track ribbons on the rendered terrain surface', () => {
+    // Ribbons are draped on the rendered ground, which carves water beds and
+    // bank ramps, so clearance is measured against that same carved surface.
+    const rendered = withWaterCarving(terrain, computeWaterLevels(terrain, data.waterAreas));
     const clearances = (mesh: THREE.Mesh): { min: number; buried: number; total: number } => {
       const pos = mesh.geometry.getAttribute('position');
       let min = Infinity;
@@ -194,7 +202,7 @@ describe('buildVillage with all satellite details', () => {
           const x = xs[0] * w + xs[1] * u + xs[2] * v;
           const y = ys[0] * w + ys[1] * u + ys[2] * v;
           const z = zs[0] * w + zs[1] * u + zs[2] * v;
-          const d = y - terrain.heightAt(x, z);
+          const d = y - rendered.heightAt(x, z);
           total++;
           if (d < 0) buried++;
           if (d < min) min = d;
@@ -209,7 +217,7 @@ describe('buildVillage with all satellite details', () => {
     // Every ribbon vertex sits at its lift above the sampled terrain.
     const pos = roadsMesh.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i += 97) {
-      const c = pos.getY(i) - terrain.heightAt(pos.getX(i), pos.getZ(i));
+      const c = pos.getY(i) - rendered.heightAt(pos.getX(i), pos.getZ(i));
       expect(c).toBeCloseTo(0.25, 3);
     }
     const trackGroup = model.group.getObjectByName('tracks') as THREE.Group;

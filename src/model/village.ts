@@ -15,6 +15,7 @@ import {
   computeWaterLevels,
   pointInRing,
   WATER_SURFACE_OFFSET,
+  withWaterCarving,
   type WaterLevel,
 } from './ground.ts';
 import { buildHouseParts } from './house.ts';
@@ -281,29 +282,32 @@ export function buildVillage(
   group.name = 'village';
 
   const waterLevels = computeWaterLevels(terrain, data.waterAreas);
+  // Everything draped on the ground uses the carved water bed and bank ramps
+  // so trees, sand, tracks and land-use fills sit on the visible surface.
+  const groundTerrain = withWaterCarving(terrain, waterLevels);
   const bridge = kalyaBridge(data, details?.roadWidths?.widths);
   group.add(buildGround(terrain, waterLevels));
   if (details?.landuse && details.landuse.areas.length > 0) {
-    group.add(buildLanduse(details.landuse, terrain, waterLevels));
+    group.add(buildLanduse(details.landuse, groundTerrain, waterLevels));
   }
   // Satellite-traced ground patches sit above the broad land-use fills.
-  const gardens = details?.gardens ? buildPatches('gardens', details.gardens, terrain) : null;
+  const gardens = details?.gardens ? buildPatches('gardens', details.gardens, groundTerrain) : null;
   if (gardens) group.add(gardens);
-  const yards = details?.yards ? buildPatches('yards', details.yards, terrain) : null;
+  const yards = details?.yards ? buildPatches('yards', details.yards, groundTerrain) : null;
   if (yards) group.add(yards);
-  const sand = details?.sand ? buildPatches('sand', details.sand, terrain) : null;
+  const sand = details?.sand ? buildPatches('sand', details.sand, groundTerrain) : null;
   if (sand) group.add(sand);
   group.add(buildContours(terrain, waterLevels));
 
-  const water = buildWater(waterLevels, terrain, data, bridge);
+  const water = buildWater(waterLevels, groundTerrain, data, bridge);
   group.add(water);
   group.add(
-    buildRoads(data, terrain, details?.roadWidths, details?.roadSurfaces?.surfaces, details?.tracks),
+    buildRoads(data, groundTerrain, details?.roadWidths, details?.roadSurfaces?.surfaces, details?.tracks),
   );
   if (details?.tracks && details.tracks.tracks.length > 0) {
-    group.add(buildTracks(details.tracks, terrain));
+    group.add(buildTracks(details.tracks, groundTerrain));
   }
-  if (bridge) group.add(buildBridge(bridge, terrain));
+  if (bridge) group.add(buildBridge(bridge, groundTerrain));
 
   const buildings: BuildingData[] = [];
   const wallParts: { positions: number[]; colors: number[] }[] = [];
@@ -315,7 +319,7 @@ export function buildVillage(
     if (b.kind === 'church') {
       if (churchData) continue;
       churchData = b;
-      const ground = footprintGroundRange(terrain, footprint);
+      const ground = footprintGroundRange(groundTerrain, footprint);
       const floorY = ground.max + FLOOR_LIFT;
       const plinthDepth = floorY - ground.min + 0.5;
       const church = buildChurch(footprint, plinthDepth);
@@ -332,7 +336,7 @@ export function buildVillage(
     if (SKIPPED_BUILDING_IDS.has(b.id)) continue;
     if (footprint.length < 3) continue;
     const style = houseStyle(b.id, polygonArea(footprint), details?.roofs?.colors?.[String(b.id)]);
-    const ground = footprintGroundRange(terrain, footprint);
+    const ground = footprintGroundRange(groundTerrain, footprint);
     const floorY = ground.max + FLOOR_LIFT;
     const skirt = floorY - ground.min + FOUNDATION_DEPTH;
     const parts = isCompoundBuilding(b.id)
@@ -351,18 +355,18 @@ export function buildVillage(
   const roofs = mergedMesh('roofs', mergedRoofs.positions, mergedRoofs.colors);
   group.add(walls, roofs);
 
-  const extras = buildExtras(details?.extraBuildings, details?.greenhouses, terrain);
+  const extras = buildExtras(details?.extraBuildings, details?.greenhouses, groundTerrain);
   if (extras.group) group.add(extras.group);
 
   let fenceMesh: THREE.InstancedMesh | null = null;
   if (details?.fences && details.fences.segments.length > 0) {
-    fenceMesh = buildFences(details.fences, terrain);
+    fenceMesh = buildFences(details.fences, groundTerrain);
     group.add(fenceMesh);
   }
 
   let treeGroup: THREE.Group | null = null;
   if (trees && trees.trees.length > 0) {
-    treeGroup = buildTrees(trees, terrain);
+    treeGroup = buildTrees(trees, groundTerrain);
     group.add(treeGroup);
   }
 

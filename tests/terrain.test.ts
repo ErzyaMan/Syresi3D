@@ -124,7 +124,7 @@ describe('relief model', () => {
     expect(best).toBeLessThan(1e-6);
     expect(pos.getY(nearest)).toBeLessThanOrEqual(sura.level - 0.59);
     expect(new THREE.Box3().setFromObject(ground).max.y).toBeGreaterThan(140);
-  });
+  }, 30_000);
 
   it('draws finite 10 m contour lines above the fine terrain, never over water beds', () => {
     const contours = buildContours(terrain, levels);

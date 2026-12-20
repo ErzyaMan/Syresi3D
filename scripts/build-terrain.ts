@@ -2,8 +2,13 @@ import { mkdir, writeFile, access } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { fromFile } from 'geotiff';
-import { BBOX } from './lib.ts';
 import { CENTER, METERS_PER_DEG_LAT, METERS_PER_DEG_LON } from '../src/geo/project.ts';
+
+// Fine DEM extent in local metres: covers the whole workfront (x -2000..5500,
+// z -2000..2800) plus a margin so row-1 squares and the south Sura reach are
+// not left on the 125 m coarse apron. The data rectangle (BBOX) only covers
+// the village and used to stop ~100 m short of the row-1 north edge.
+export const TERRAIN_EXTENT = { minX: -2100, maxX: 6000, minZ: -2150, maxZ: 3000 } as const;
 
 // Copernicus DEM GLO-30 tile N55 E046 (1 arcsec in latitude, 1.5 arcsec in longitude).
 export const DEM_URL =
@@ -82,11 +87,15 @@ async function main(): Promise<void> {
     return top * (1 - tr) + bottom * tr;
   };
 
-  // Fine grid: native DEM cell centres covering the data rectangle.
-  const col0 = Math.floor((BBOX.west - originLon) / resLon - 0.5);
-  const col1 = Math.ceil((BBOX.east - originLon) / resLon - 0.5);
-  const row0 = Math.floor((originLat - BBOX.north) / resLat - 0.5);
-  const row1 = Math.ceil((originLat - BBOX.south) / resLat - 0.5);
+  // Fine grid: native DEM cell centres covering the terrain extent.
+  const terrainNorth = CENTER.lat - TERRAIN_EXTENT.minZ / METERS_PER_DEG_LAT;
+  const terrainSouth = CENTER.lat - TERRAIN_EXTENT.maxZ / METERS_PER_DEG_LAT;
+  const terrainWest = CENTER.lon + TERRAIN_EXTENT.minX / METERS_PER_DEG_LON;
+  const terrainEast = CENTER.lon + TERRAIN_EXTENT.maxX / METERS_PER_DEG_LON;
+  const col0 = Math.floor((terrainWest - originLon) / resLon - 0.5);
+  const col1 = Math.ceil((terrainEast - originLon) / resLon - 0.5);
+  const row0 = Math.floor((originLat - terrainNorth) / resLat - 0.5);
+  const row1 = Math.ceil((originLat - terrainSouth) / resLat - 0.5);
   const fineCols = col1 - col0 + 1;
   const fineRows = row1 - row0 + 1;
   const fineLon0 = originLon + (col0 + 0.5) * resLon;
