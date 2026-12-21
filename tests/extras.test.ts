@@ -89,6 +89,7 @@ const FLOODPLAIN_SQUARES = [
   { xmin: 3700, xmax: 4950, zmin: -850, zmax: 500 },
   { xmin: 3100, xmax: 3400, zmin: -2000, zmax: -1700 },
   { xmin: 3700, xmax: 4000, zmin: -2000, zmax: -1700 },
+  { xmin: 4000, xmax: 4300, zmin: -2000, zmax: -1700 },
   { xmin: 4800, xmax: 4950, zmin: -950, zmax: -500 },
 ];
 
