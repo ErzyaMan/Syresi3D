@@ -154,12 +154,13 @@ def main() -> None:
     gray = 0.299 * R + 0.587 * G + 0.114 * B
     exg = 2 * G - R - B
     v = np.maximum(np.maximum(R, G), B)
-    win = 7
+    # Texture windows are set in metres (1.2 m / 2.56 m), so z19 and z20 tiles
+    # see the same physical neighbourhood; fixed 7/15 px only matched z19.
+    win = max(3, int(round(1.2 / mpp)) | 1)
     mean = cv2.boxFilter(gray, -1, (win, win))
     mean2 = cv2.boxFilter(gray * gray, -1, (win, win))
     std = np.sqrt(np.maximum(mean2 - mean * mean, 0))
-    # Wide texture window (~2.5 m at z19) separates lumpy canopy from smooth ground.
-    win2 = 15
+    win2 = max(5, int(round(2.56 / mpp)) | 1)
     mean_w = cv2.boxFilter(gray, -1, (win2, win2))
     mean2_w = cv2.boxFilter(gray * gray, -1, (win2, win2))
     std_wide = np.sqrt(np.maximum(mean2_w - mean_w * mean_w, 0))
@@ -171,6 +172,26 @@ def main() -> None:
     green = (exg > 0.03) & (std > 0.03) & (v < 0.58)
     dark = (gray < 0.30) & (std_wide > 0.105) & (std > 0.05)
     cand = green | dark
+    # On z20 the shaded closed canopy inside traced wood carries almost no local
+    # texture (the z19 thresholds above see only lit crown tops), so fill the
+    # continuous dark crown surface inside wood polygons. Open ground is not
+    # touched: it keeps the strict green/dark test plus the open-area filter.
+    if zoom >= 20:
+        try:
+            wood_areas = load('landuse.json')['areas']
+        except FileNotFoundError:
+            wood_areas = []
+        wood_mask = np.zeros((h, w), dtype=np.uint8)
+        for a in wood_areas:
+            if a.get('kind') != 'wood':
+                continue
+            pts = np.array([[int(round(px)), int(round(py))]
+                            for px, py in (to_px(x, z) for x, z in a['ring'])], dtype=np.int32)
+            if len(pts) >= 3:
+                cv2.fillPoly(wood_mask, [pts], 255)
+        deep = (gray < 0.30) & (std_wide > 0.02) & (std > 0.01) & (wood_mask > 0)
+        cand |= deep
+        del deep, wood_mask
     del exg, std, std_wide, v, gray
     mask = cand.astype(np.uint8) * 255
     del cand
