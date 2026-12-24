@@ -288,7 +288,9 @@ export function buildVillage(
   const bridge = kalyaBridge(data, details?.roadWidths?.widths);
   group.add(buildGround(terrain, waterLevels));
   if (details?.landuse && details.landuse.areas.length > 0) {
-    group.add(buildLanduse(details.landuse, groundTerrain, waterLevels));
+    // groundTerrain is already water-carved, so the land-use mesh does not
+    // need to re-test every vertex against all water rings.
+    group.add(buildLanduse(details.landuse, groundTerrain));
   }
   // Satellite-traced ground patches sit above the broad land-use fills.
   const gardens = details?.gardens ? buildPatches('gardens', details.gardens, groundTerrain) : null;
