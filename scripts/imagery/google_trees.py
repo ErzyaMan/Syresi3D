@@ -1,7 +1,7 @@
 """Detect tree crowns on Google satellite z19 tiles for one local-metre square.
 
 Canopy mask = green, dark and textured pixels (tree crowns, shrubs, forest),
-minus traced/OSM buildings, water, roads and streams. Points are packed into
+minus traced/OSM buildings, water, sand, roads and streams. Points are packed into
 the mask via distance-transform peaks (same idea as trees.py), so every tree
 gets a crown radius from the canopy blob. Existing trees.json records inside
 the square are replaced; records outside are kept.
@@ -253,6 +253,14 @@ def main() -> None:
     for island in extra_water.get('islands', []):
         rasterize_ring(island.get('ring', []), water_excl, 0)
     excluded = np.maximum(excluded, water_excl)
+    # Traced sand (beaches, spits, banks) is bare ground: no tree crowns on it.
+    try:
+        sand_data = load('sand.json')
+    except FileNotFoundError:
+        sand_data = {'areas': []}
+    sand_rings = [sa.get('ring', []) for sa in sand_data.get('areas', []) if len(sa.get('ring', [])) >= 3]
+    for ring in sand_rings:
+        fill_ring(ring)
     for r in village['roads']:
         line_px([proj(lat, lon) for lat, lon in r['line']], ROAD_WIDTHS.get(r.get('highway', ''), 4.0) + 2.0)
     for st in village['streams']:
@@ -299,11 +307,15 @@ def main() -> None:
         farm_dropped = 0
     trees: list[tuple[float, float, float, float, int]] = []
     max_r = 6.0
+    sand_dropped = 0
     for py, px in peaks:
         if blocked[py, px]:
             continue
         x = xmin + (px + 0.5) * mpp_x
         z = zmin + (py + 0.5) * mpp_y
+        if any(point_in_ring(x, z, ring) for ring in sand_rings):
+            sand_dropped += 1
+            continue
         if (wood_rings or farm_rings) and not any(point_in_ring(x, z, ring) for ring in wood_rings):
             if any(point_in_ring(x, z, ring) for ring in farm_rings):
                 farm_dropped += 1
@@ -328,6 +340,7 @@ def main() -> None:
         trees.append((x, z, r, height, variant))
     if args.open_dark_frac > 0:
         print(f'open-area filter: kept {open_kept}, dropped {open_dropped}, farmland dropped {farm_dropped}')
+    print(f'sand dropped: {sand_dropped}')
     print(f'trees detected: {len(trees)}')
 
     # --- Preview ------------------------------------------------------------
