@@ -18,7 +18,7 @@ describe('tree points from satellite', () => {
   it('contains thousands of real point trees with plausible sizes inside the satellite region', () => {
     expect(treeData.trees.length).toBe(treeData.count);
     expect(treeData.trees.length).toBeGreaterThan(8000);
-    // Sanity ceiling; the layer grows square by square (65 of 400 squares retraced so far).
+    // Sanity ceiling; the layer grows square by square (70 of 400 squares retraced so far).
     expect(treeData.trees.length).toBeLessThan(180000);
     let deciduous = 0;
     let conifer = 0;
