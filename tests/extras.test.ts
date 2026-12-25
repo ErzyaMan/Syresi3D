@@ -92,6 +92,9 @@ const FLOODPLAIN_SQUARES = [
   { xmin: 4000, xmax: 4300, zmin: -2000, zmax: -1700 },
   { xmin: 4000, xmax: 4300, zmin: -1700, zmax: -1400 },
   { xmin: 4800, xmax: 4950, zmin: -950, zmax: -500 },
+  // Row-3 Sura NE-bank beach (q72/q73, z -1400..-1100).
+  { xmin: 4300, xmax: 4600, zmin: -1400, zmax: -1100 },
+  { xmin: 4600, xmax: 4900, zmin: -1400, zmax: -1100 },
 ];
 
 function ringArea(ring: Point[]): number {
