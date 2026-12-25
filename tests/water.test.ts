@@ -116,13 +116,17 @@ function interiorPoint(ring: Point[], holes: Point[][], margin = 2): Point {
   throw new Error('no interior point');
 }
 
-// Fraction of 0.5 m samples of `ring` that fall inside any of the projected rings.
+// Fraction of samples of `ring` that fall inside any of the projected rings.
+// Sampling stays at 0.5 m for small ponds and coarsens for large lake rings so
+// the check covers the whole outline without blowing the test time budget.
 function fractionInside(ring: Point[], containers: Point[][]): number {
   const b = bounds(ring);
+  const step = Math.max(0.5, Math.sqrt(((b.maxX - b.minX) * (b.maxZ - b.minZ)) / 60000));
+  const half = step / 2;
   let inside = 0;
   let total = 0;
-  for (let x = b.minX + 0.25; x < b.maxX; x += 0.5) {
-    for (let z = b.minZ + 0.25; z < b.maxZ; z += 0.5) {
+  for (let x = b.minX + half; x < b.maxX; x += step) {
+    for (let z = b.minZ + half; z < b.maxZ; z += step) {
       const p: Point = [x, z];
       if (!pointInRing(p, ring)) continue;
       total++;
@@ -152,10 +156,10 @@ for (const island of extraWater.islands ?? []) {
 }
 
 describe('traced floodplain water data', () => {
-  it('lists the Sura channel, forest pond and four oxbow lakes with valid rings', () => {
+  it('lists the Sura channel, two forest lakes (Истокё, Култома) and four oxbow lakes with valid rings', () => {
     expect(extraWater.count).toBe(extraWater.areas.length);
-    expect(extraWater.areas.length).toBe(6);
-    expect(extraWater.kinds).toEqual({ river: 1, pond: 1, oxbow: 4 });
+    expect(extraWater.areas.length).toBe(7);
+    expect(extraWater.kinds).toEqual({ river: 1, pond: 2, oxbow: 4 });
     const ids = new Set<string>();
     const counts: Record<string, number> = {};
     for (const area of extraWater.areas) {
@@ -175,11 +179,33 @@ describe('traced floodplain water data', () => {
         expect(area.name).toBe('Сура');
         expect(area.ring.length).toBeGreaterThanOrEqual(500);
         expect(areaM2, `${area.id} area`).toBeGreaterThan(500000);
-      } else if (kind === 'pond') {
-        expect(area.id).toBe('w-forest-pond');
+      } else if (kind === 'pond' && area.id === 'w-forest-pond') {
         expect(area.name).toBe('Истокё');
         expect(areaM2, `${area.id} area`).toBeGreaterThanOrEqual(5000);
         expect(areaM2, `${area.id} area`).toBeLessThanOrEqual(8000);
+        const b = bounds(area.ring);
+        expect(b.minX).toBeGreaterThanOrEqual(2688);
+        expect(b.maxX).toBeLessThanOrEqual(2826);
+        expect(b.minZ).toBeGreaterThanOrEqual(-1730);
+        expect(b.maxZ).toBeLessThanOrEqual(-1632);
+      } else if (kind === 'pond') {
+        // Lake Kultoma is re-traced from the Google z19 water mask: its north
+        // tip reaches z -1200 in q67 (OSM way/337559881 stopped at z -1163 by
+        // the projection) and the south bays widen east of x 3176.
+        expect(area.id).toBe('w-kultoma');
+        expect(area.name).toBe('Култома');
+        expect(area.ring.length).toBeGreaterThanOrEqual(100);
+        expect(areaM2, `${area.id} area`).toBeGreaterThanOrEqual(55000);
+        expect(areaM2, `${area.id} area`).toBeLessThanOrEqual(63000);
+        const b = bounds(area.ring);
+        expect(b.minX).toBeGreaterThanOrEqual(2990);
+        expect(b.minX).toBeLessThanOrEqual(2995);
+        expect(b.maxX).toBeGreaterThanOrEqual(3188);
+        expect(b.maxX).toBeLessThanOrEqual(3196);
+        expect(b.minZ).toBeGreaterThanOrEqual(-1202);
+        expect(b.minZ).toBeLessThanOrEqual(-1198);
+        expect(b.maxZ).toBeGreaterThanOrEqual(-620);
+        expect(b.maxZ).toBeLessThanOrEqual(-615);
       } else {
         expect(areaM2, `${area.id} area`).toBeGreaterThanOrEqual(150);
         expect(areaM2, `${area.id} area`).toBeLessThanOrEqual(1000);
@@ -189,9 +215,14 @@ describe('traced floodplain water data', () => {
     expect(extraWater.areas.some((a) => a.kind === 'oxbow')).toBe(true);
   });
 
-  it('replaces the three wrong OSM water areas and carves the islands back out as land', () => {
+  it('replaces the four wrong/coarse OSM water areas and carves the islands back out as land', () => {
     const osmIds = new Set(village.waterAreas.map((w) => w.id));
-    expect(extraWater.replaces).toEqual(['relation/3471037', 'relation/1539384', 'way/337559873']);
+    expect(extraWater.replaces).toEqual([
+      'relation/3471037',
+      'relation/1539384',
+      'way/337559873',
+      'way/337559881',
+    ]);
     for (const id of extraWater.replaces ?? []) {
       expect(osmIds.has(id), `${id} missing from OSM`).toBe(true);
     }
@@ -289,6 +320,7 @@ describe('merging extra water into the village data', () => {
       }
     }
     expect(extraWater.areas.find((a) => a.id === 'w-forest-pond')?.name).toBe('Истокё');
+    expect(extraWater.areas.find((a) => a.id === 'w-kultoma')?.name).toBe('Култома');
     expect(mergeWaterAreas(village, null)).toBe(village);
     expect(mergeWaterAreas(village, { source: 'test', areas: [] })).toBe(village);
   });
