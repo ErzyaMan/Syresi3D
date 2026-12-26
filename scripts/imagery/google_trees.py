@@ -313,13 +313,18 @@ def main() -> None:
             continue
         x = xmin + (px + 0.5) * mpp_x
         z = zmin + (py + 0.5) * mpp_y
-        if any(point_in_ring(x, z, ring) for ring in sand_rings):
+        # Classify at the stored 0.1 m precision so rounding cannot push a
+        # kept point across a polygon edge.
+        xr, zr = round(x, 1), round(z, 1)
+        if any(point_in_ring(xr, zr, ring) for ring in sand_rings):
             sand_dropped += 1
             continue
-        if (wood_rings or farm_rings) and not any(point_in_ring(x, z, ring) for ring in wood_rings):
-            if any(point_in_ring(x, z, ring) for ring in farm_rings):
-                farm_dropped += 1
-                continue
+        # Farmland polygons exclude trees outright, even where a wood ring
+        # overhangs the coarse OSM field edge.
+        if farm_rings and any(point_in_ring(xr, zr, ring) for ring in farm_rings):
+            farm_dropped += 1
+            continue
+        if wood_rings and not any(point_in_ring(xr, zr, ring) for ring in wood_rings):
             y0, y1 = max(0, py - dark_box), min(h, py + dark_box + 1)
             x0, x1 = max(0, px - dark_box), min(w, px + dark_box + 1)
             frac = float(dark[y0:y1, x0:x1].mean())
