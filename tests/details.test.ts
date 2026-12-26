@@ -98,6 +98,16 @@ describe('satellite-derived details', () => {
       expect(landuseColor(area.kind, area.id)).toMatch(HEX);
     }
     expect(landuseColor('unknown-kind', 'x')).toBeNull();
+    // Colour belongs to the kind, not to the square id: same-kind pieces on
+    // neighbouring squares must not alternate shades across square seams.
+    expect(landuseColor('grassland', 'g-grassland-m2000-m1100'))
+      .toBe(landuseColor('grassland', 'g-grassland-m1700-m1100'));
+    expect(landuseColor('wood', 'g-wood-m2000-m1100'))
+      .toBe(landuseColor('wood', 'g-wood-m1700-m1100'));
+    expect(landuseColor('scrub', 'g-scrub-m2000-m1100'))
+      .toBe(landuseColor('scrub', 'g-scrub-m1700-m1100'));
+    expect(landuseColor('farmland', 'g-farmland-m2000-m1100'))
+      .toBe(landuseColor('farmland', 'g-farmland-m1700-m1100'));
     const mesh = buildLanduse(landuse, terrain);
     expect(mesh.name).toBe('landuse');
     const pos = mesh.geometry.getAttribute('position');

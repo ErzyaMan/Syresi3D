@@ -19,25 +19,22 @@ export interface LanduseData {
   areas: LanduseArea[];
 }
 
-// Each land-use category gets its own colour so fields (farmland) read as
-// yellow-tan parcels distinct from the green terrain and forest.
-const KIND_COLORS: Record<string, readonly string[]> = {
-  farmland: ['#d2bc72', '#c7ae62', '#dcc784', '#bfa55c', '#cfb66a'],
-  residential: ['#a9aa8f', '#b0b096'],
-  farmyard: ['#b7a888', '#ab9c80'],
-  cemetery: ['#86a273', '#7c9a6d'],
-  wood: ['#4f7d48', '#56854d', '#497443'],
-  wetland: ['#7ea58c', '#739c85'],
-  scrub: ['#94a565', '#8b9d60'],
-  grassland: ['#a9b472', '#9fae6b'],
+// Each land-use category gets one fixed colour so fields (farmland) read as
+// yellow-tan parcels distinct from the green terrain and forest, and pieces of
+// the same kind traced square by square never change shade at square seams.
+const KIND_COLORS: Record<string, string> = {
+  farmland: '#d2bc72',
+  residential: '#a9aa8f',
+  farmyard: '#b7a888',
+  cemetery: '#86a273',
+  wood: '#4f7d48',
+  wetland: '#7ea58c',
+  scrub: '#94a565',
+  grassland: '#a9b472',
 };
 
-export function landuseColor(kind: string, id: string): string | null {
-  const palette = KIND_COLORS[kind];
-  if (!palette) return null;
-  let h = id.length;
-  for (let i = 0; i < id.length; i++) h = (Math.imul(h, 31) + id.charCodeAt(i)) >>> 0;
-  return palette[h % palette.length];
+export function landuseColor(kind: string, _id: string): string | null {
+  return KIND_COLORS[kind] ?? null;
 }
 
 function pointInRing(x: number, z: number, ring: LanduseRing): boolean {
