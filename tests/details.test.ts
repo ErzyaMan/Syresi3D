@@ -113,10 +113,12 @@ describe('satellite-derived details', () => {
       expect(trackColor(t.kind)).toMatch(HEX);
       expect(trackWidth(t.kind, t.width)).toBeGreaterThanOrEqual(1.2);
     }
-    // Only the Octjabrskaja road (397063198) is re-traced: its old OSM centreline
-    // cut through houses between the village junction and the SE fields.
-    expect(Object.keys(tracks.fixes ?? {})).toEqual(['397063198']);
+    // Re-traced OSM roads: Octjabrskaja (397063198, its old OSM centreline cut through
+    // houses between the village junction and the SE fields) and road 336091952 (its
+    // OSM centreline is offset from the visible road and cuts straight across fields).
+    expect(Object.keys(tracks.fixes ?? {})).toEqual(['336091952', '397063198']);
     expect(tracks.fixes!['397063198'].length).toBeGreaterThan(100);
+    expect(tracks.fixes!['336091952'].length).toBeGreaterThan(100);
     expect(tracks.hidden ?? []).toEqual([]);
     expect(trackWidth('field', 99)).toBe(2.6); // implausible width falls back to default
     expect(trackWidth('field', 0.2)).toBe(2.6);
