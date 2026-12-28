@@ -118,6 +118,8 @@ def main() -> None:
     ap.add_argument('--preview', default=None)
     ap.add_argument('--mask-out', default=None)
     ap.add_argument('--open-dark-frac', type=float, default=0.0)
+    ap.add_argument('--spacing-factor', type=float, default=0.95,
+                    help='crown spacing as a fraction of the crown radius (default 0.95)')
     ap.add_argument('--empty', action='store_true',
                     help='clear trees inside the bbox (verified square with no tree crowns)')
     ap.add_argument('--dry-run', action='store_true')
@@ -373,7 +375,7 @@ def main() -> None:
         edt_m = float(dist[py, px]) * mpp
         radius = min(max_r, max(1.6, edt_m * 1.15))
         # One tree per isolated crown blob; dense forest gets points spaced by crown size.
-        spacing_px = max(1.2 / mpp, radius * 0.95 / mpp)
+        spacing_px = max(1.2 / mpp, radius * args.spacing_factor / mpp)
         cv2.circle(blocked, (int(px), int(py)), int(round(spacing_px)), 255, -1)
         jitter = ((int(px) * 73856093) ^ (int(py) * 19349663)) & 1023
         r = radius * (0.88 + 0.24 * jitter / 1023.0)
