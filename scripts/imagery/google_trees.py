@@ -11,9 +11,14 @@ Usage:
       --preview data/imagery/work/sq_trees_preview.png
 
 --open-dark-frac N (default 0 = off) keeps peaks outside wood landuse
-polygons only when at least fraction N of a 3 m box around the peak is dark
+polygons only when at least fraction N of a small box around the peak is dark
 canopy/shadow; open meadows then get isolated real trees instead of grass
 patches that happen to pass the green mask. Add landuse wood polygons first.
+On z20 the dark share is measured on morphologically opened dark cores
+(disc radius 0.65 m) inside a 3 m box, with dark plowed soil of mapped
+farmland (plus a half-cell edge margin) excluded: ground speckle, moss and
+stubble shadows vanish under the opening while real crowns and their shadows
+stay. On z19 the strict dark texture mask is counted directly.
 """
 from __future__ import annotations
 
@@ -176,6 +181,8 @@ def main() -> None:
     # texture (the z19 thresholds above see only lit crown tops), so fill the
     # continuous dark crown surface inside wood polygons. Open ground is not
     # touched: it keeps the strict green/dark test plus the open-area filter.
+    open_core = None
+    open_core_box = 0
     if zoom >= 20:
         try:
             wood_areas = load('landuse.json')['areas']
@@ -192,6 +199,32 @@ def main() -> None:
         deep = (gray < 0.30) & (std_wide > 0.02) & (std > 0.01) & (wood_mask > 0)
         cand |= deep
         del deep, wood_mask
+        # On z20 one pixel is 8-9 cm: moss patches, clods, mowing stripes and
+        # stubble shadows are dark and textured enough to pass the strict z19
+        # dark test, so counting those pixels in the open-area filter lets
+        # dense speckle survive. Instead, measure dark canopy/shadow support
+        # as compact dark cores: pixels darker than 0.18 that survive a 0.65 m
+        # morphological opening (real crowns and their shadows, not thin
+        # ground texture), excluding dark plowed soil of mapped farmland and
+        # a half-cell (1.25 m) margin around the 2.5 m rasterised field edge.
+        if args.open_dark_frac > 0:
+            farm_mask = np.zeros((h, w), dtype=np.uint8)
+            for a in wood_areas:
+                if a.get('kind') != 'farmland':
+                    continue
+                pts = np.array([[int(round(px)), int(round(py))]
+                                for px, py in (to_px(x, z) for x, z in a['ring'])], dtype=np.int32)
+                if len(pts) >= 3:
+                    cv2.fillPoly(farm_mask, [pts], 255)
+            edge_k = max(3, int(round(2 * 1.25 / mpp)) | 1)
+            farm_mask = cv2.dilate(farm_mask, cv2.getStructuringElement(
+                cv2.MORPH_ELLIPSE, (edge_k, edge_k)))
+            open_core = ((gray < 0.18) & (farm_mask == 0)).astype(np.uint8)
+            del farm_mask
+            core_k = max(3, int(round(2 * 0.65 / mpp)) | 1)
+            open_core = cv2.morphologyEx(open_core, cv2.MORPH_OPEN, cv2.getStructuringElement(
+                cv2.MORPH_ELLIPSE, (core_k, core_k)))
+            open_core_box = max(1, int(round(1.5 / mpp)))  # 3 m across
     del exg, std, std_wide, v, gray
     mask = cand.astype(np.uint8) * 255
     del cand
@@ -325,9 +358,14 @@ def main() -> None:
             farm_dropped += 1
             continue
         if wood_rings and not any(point_in_ring(xr, zr, ring) for ring in wood_rings):
-            y0, y1 = max(0, py - dark_box), min(h, py + dark_box + 1)
-            x0, x1 = max(0, px - dark_box), min(w, px + dark_box + 1)
-            frac = float(dark[y0:y1, x0:x1].mean())
+            if open_core is not None:
+                y0, y1 = max(0, py - open_core_box), min(h, py + open_core_box + 1)
+                x0, x1 = max(0, px - open_core_box), min(w, px + open_core_box + 1)
+                frac = float(open_core[y0:y1, x0:x1].mean())
+            else:
+                y0, y1 = max(0, py - dark_box), min(h, py + dark_box + 1)
+                x0, x1 = max(0, px - dark_box), min(w, px + dark_box + 1)
+                frac = float(dark[y0:y1, x0:x1].mean())
             if frac < args.open_dark_frac:
                 open_dropped += 1
                 continue
